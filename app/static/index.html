@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Server Manager</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f6df6'/%3E%3Crect x='7' y='8' width='18' height='5' rx='1.5' fill='white'/%3E%3Crect x='7' y='15' width='18' height='5' rx='1.5' fill='white' opacity='.8'/%3E%3Crect x='7' y='22' width='18' height='3' rx='1.5' fill='white' opacity='.6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div id="login" class="login hidden">
+  <form id="login-form" class="login-card" autocomplete="on">
+    <div class="logo">▤</div>
+    <h1>Server Manager</h1>
+    <p class="muted" id="login-host"></p>
+    <label>Username<input name="username" autocomplete="username" required autofocus></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <label id="totp-row" class="hidden">Two-factor code<input name="totp" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label>
+    <div id="login-error" class="error"></div>
+    <button class="btn primary" type="submit">Sign in</button>
+    <p class="muted small" id="setup-hint"></p>
+  </form>
+</div>
+
+<div id="app" class="app hidden">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><span class="logo sm">▤</span><div><b>Server Manager</b><div class="muted small" id="brand-host"></div></div></div>
+    <nav id="nav"></nav>
+    <div class="side-foot"><span id="whoami" class="muted small"></span><span id="ver" class="muted small mono"></span><button class="btn small ghost" id="logout">Sign out</button></div>
+  </aside>
+  <div class="main">
+    <div id="http-bar" class="notice crit hidden" style="margin:0;border-radius:0"></div>
+    <header class="topbar">
+      <button class="btn ghost icon" id="menu-btn" aria-label="Menu">☰</button>
+      <h2 id="page-title"></h2>
+      <div class="grow"></div>
+      <span id="global-pill" class="pill unknown">…</span>
+      <button class="btn ghost icon" id="refresh-btn" title="Reload">↻</button>
+    </header>
+    <main id="view" class="view"></main>
+  </div>
+</div>
+<div id="modal-root"></div>
+<div id="toasts"></div>
+<script src="/static/core.js"></script>
+<script src="/static/p_dashboard.js"></script>
+<script src="/static/p_web.js"></script>
+<script src="/static/p_nginx.js"></script>
+<script src="/static/p_mail.js"></script>
+<script src="/static/p_docker.js"></script>
+<script src="/static/p_firewall.js"></script>
+<script src="/static/p_apps.js"></script>
+<script src="/static/p_updates.js"></script>
+<script src="/static/p_medialib.js"></script>
+<script src="/static/p_hw.js"></script>
+<script src="/static/p_vulns.js"></script>
+<script src="/static/p_fail2ban.js"></script>
+<script src="/static/p_tools.js"></script>
+<script src="/static/p_settings.js"></script>
+<script src="/plugins.js"></script>
+<script src="/static/boot.js"></script>
+</body>
+</html>

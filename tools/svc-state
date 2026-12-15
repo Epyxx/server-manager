@@ -1,0 +1,20 @@
+#!/bin/bash
+# Remembers whether a systemd service should be running (autostart mode "remember state").
+#   svc-state <unit> started   create the marker /var/lib/svc-state/<unit>.wanted (ExecStartPost)
+#   svc-state <unit> stopped   remove it (ExecStopPost), except on shutdown or reboot or after a crash
+# svc-autostart@<unit>.service only starts the service at boot if the marker exists.
+UNIT="${1:-}"; WHAT="${2:-}"
+DIR="${SVC_STATE_DIR:-/var/lib/svc-state}"
+[[ "$UNIT" =~ ^[A-Za-z0-9_.-]+$ ]] || { echo "Usage: svc-state <unit> started|stopped" >&2; exit 2; }
+M="$DIR/$UNIT.wanted"
+case "$WHAT" in
+  started) mkdir -p "$DIR"; touch "$M" ;;
+  stopped)
+    if [ "$(/usr/bin/systemctl is-system-running 2>/dev/null)" = stopping ] || \
+       /usr/bin/systemctl list-jobs 2>/dev/null | grep -qE '(shutdown|reboot|poweroff|halt|kexec)\.target'; then
+      exit 0
+    fi
+    [ "${SERVICE_RESULT:-success}" = success ] || exit 0
+    rm -f "$M" ;;
+  *) echo "Usage: svc-state <unit> started|stopped" >&2; exit 2 ;;
+esac

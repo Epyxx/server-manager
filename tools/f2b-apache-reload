@@ -1,0 +1,14 @@
+#!/bin/bash
+# Debounced Apache reload after the ban list changed (several bans in a row cause one reload)
+CONF=/etc/apache2/conf-available/f2b-banlist.conf
+for i in 1 2 3; do
+    sleep 3
+    before=$(sha1sum "$CONF" | cut -d' ' -f1)
+    if apache2ctl configtest >/dev/null 2>&1; then
+        systemctl reload apache2
+    else
+        echo "configtest failed, not reloading" >&2; exit 1
+    fi
+    sleep 1
+    [ "$(sha1sum "$CONF" | cut -d' ' -f1)" = "$before" ] && exit 0
+done

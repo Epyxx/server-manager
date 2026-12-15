@@ -1,0 +1,6 @@
+{
+  "title": "Hello plugin (example)",
+  "module": "hello.py",
+  "scripts": ["page.js"],
+  "config_defaults": {"hello": {"greeting": "Hello world"}}
+}

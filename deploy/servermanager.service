@@ -1,0 +1,25 @@
+[Unit]
+Description=Server Manager (web administration for this server)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Needs root to control services, edit /etc, manage iptables and Docker and read logs.
+# It only listens on 127.0.0.1; reach it through a reverse proxy (TLS) or an SSH tunnel.
+User=root
+WorkingDirectory=@INSTALL_DIR@
+Environment=SM_DATA_DIR=@DATA_DIR@
+ExecStart=@INSTALL_DIR@/.venv/bin/python @INSTALL_DIR@/manage.py run
+Restart=on-failure
+RestartSec=5
+PrivateTmp=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictRealtime=true
+LockPersonality=true
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

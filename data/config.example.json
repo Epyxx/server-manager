@@ -1,0 +1,228 @@
+{
+  "listen_host": "127.0.0.1",
+  "listen_port": 8437,
+  "secure_cookies": false,
+  "trusted_proxies": [
+    "127.0.0.1",
+    "::1"
+  ],
+  "session_hours": 12,
+  "public_iface": "",
+  "hostname_probe_timeout": 4,
+  "netdata_url": "http://127.0.0.1:19999",
+  "services": {
+    "apache2": {
+      "label": "Apache Webserver",
+      "group": "web"
+    },
+    "nginx": {
+      "label": "Nginx Webserver",
+      "group": "web"
+    },
+    "postfix@-": {
+      "label": "Postfix (SMTP)",
+      "group": "mail",
+      "alias": "postfix"
+    },
+    "dovecot": {
+      "label": "Dovecot (IMAP)",
+      "group": "mail"
+    },
+    "rspamd": {
+      "label": "Rspamd (Spamfilter)",
+      "group": "mail"
+    },
+    "opendkim": {
+      "label": "OpenDKIM",
+      "group": "mail"
+    },
+    "mariadb": {
+      "label": "MariaDB",
+      "group": "db"
+    },
+    "redis-server": {
+      "label": "Redis",
+      "group": "db"
+    },
+    "docker": {
+      "label": "Docker Engine",
+      "group": "docker"
+    },
+    "fail2ban": {
+      "label": "Fail2ban",
+      "group": "security"
+    },
+    "netfilter-persistent": {
+      "label": "Firewall-Persistenz",
+      "group": "security",
+      "oneshot": true
+    },
+    "ssh": {
+      "label": "OpenSSH",
+      "group": "security",
+      "protected": true
+    },
+    "jdownloader": {
+      "label": "jDownloader",
+      "group": "media"
+    },
+    "jellyfin": {
+      "label": "Jellyfin",
+      "group": "media"
+    },
+    "netdata": {
+      "label": "Netdata",
+      "group": "system"
+    },
+    "cron": {
+      "label": "Cron",
+      "group": "system"
+    },
+    "certbot.timer": {
+      "label": "Certbot Erneuerung",
+      "group": "web",
+      "timer": true
+    }
+  },
+  "paths": {
+    "apache_sites_available": "/etc/apache2/sites-available",
+    "apache_sites_enabled": "/etc/apache2/sites-enabled",
+    "apache_log_dir": "/var/log/apache2",
+    "nginx_sites_available": "/etc/nginx/sites-available",
+    "nginx_sites_enabled": "/etc/nginx/sites-enabled",
+    "nginx_conf_d": "/etc/nginx/conf.d",
+    "nginx_log_dir": "/var/log/nginx",
+    "extra_log_dirs": {},
+    "letsencrypt": "/etc/letsencrypt",
+    "postfix_dir": "/etc/postfix",
+    "dovecot_users": "/etc/dovecot/users",
+    "mail_vhosts": "/var/mail/vhosts",
+    "mail_log": "/var/log/mail.log",
+    "fail2ban_log": "/var/log/fail2ban.log",
+    "auth_log": "/var/log/auth.log",
+    "letsencrypt_log": "/var/log/letsencrypt/letsencrypt.log",
+    "rules_v4": "/etc/iptables/rules.v4",
+    "minecraft": "/opt/minecraft",
+    "jdownloader": "/opt/jdownloader",
+    "media": "/srv/media"
+  },
+  "minecraft": {
+    "user": "minecraft",
+    "screen": "minecraft",
+    "dir": "/opt/minecraft",
+    "port": 25565,
+    "init_script": "/etc/init.d/minecraft",
+    "backup_max_age_hours": 26
+  },
+  "jellyfin": {
+    "url": "http://127.0.0.1:8096",
+    "api_key": "",
+    "service": "jellyfin",
+    "container": "jellyfin"
+  },
+  "media_dirs": [],
+  "media_convert": {
+    "backup_dir": "",
+    "crf": 23,
+    "preset": "medium",
+    "cpu_limit": 30,
+    "threads": null
+  },
+  "firewall": {
+    "known_public_ports": null,
+    "backend": "auto"
+  },
+  "thresholds": {
+    "disk_warn": 85,
+    "disk_crit": 95,
+    "mem_warn": 90,
+    "mem_crit": 97,
+    "swap_warn": 60,
+    "swap_crit": 90,
+    "load_warn_factor": 1.0,
+    "load_crit_factor": 2.0,
+    "temp_warn": 75,
+    "temp_crit": 90,
+    "heat_warn": 90,
+    "heat_crit": 95,
+    "heat_minutes": 5,
+    "heat_throttle_crit_pct": 10,
+    "cert_warn_days": 21,
+    "cert_crit_days": 7,
+    "mail_queue_warn": 50,
+    "mail_queue_crit": 200,
+    "cpu_pressure_warn": 25,
+    "cpu_pressure_crit": 60,
+    "unclean_boot_warn_days": 2
+  },
+  "vulns": {
+    "enabled": true,
+    "check_hours": 4,
+    "crit_days": 14,
+    "epss_high": 0.5,
+    "epss_medium": 0.1,
+    "ignore_sources": [],
+    "ignore_cves": []
+  },
+  "alerts": {
+    "enabled": false,
+    "email_to": "",
+    "email_from": "server-manager@localhost",
+    "webhook_url": "",
+    "min_minutes_between": 30,
+    "docker_updates": true
+  },
+  "updates": {
+    "check_hours": 6,
+    "plugin_channels": [
+      "release"
+    ],
+    "upgrade_backup_dir": "/var/backups/minecraft-upgrades",
+    "docker_no_update": [],
+    "rollback_days": 14,
+    "docker_guarded": [
+      "node"
+    ],
+    "keep_upgrade_backups": 2,
+    "countdown_seconds": 60,
+    "start_timeout": 900,
+    "plugin_sources": {
+      "Vault": {
+        "github": "MilkBowl/Vault"
+      },
+      "BlockLocker": {
+        "github": "rutgerkok/BlockLocker"
+      },
+      "CyberWorldReset": {
+        "github": "Kihsomray/CyberWorldReset",
+        "prereleases": true,
+        "mc": "1.8 - 26.3"
+      },
+      "Essentials": {
+        "jenkins": "https://ci.ender.zone/job/EssentialsX",
+        "artifact": "^EssentialsX-\\d",
+        "mc": "1.8.8 - 26.3"
+      },
+      "EssentialsChat": {
+        "jenkins": "https://ci.ender.zone/job/EssentialsX",
+        "artifact": "^EssentialsXChat-\\d",
+        "mc": "1.8.8 - 26.3"
+      }
+    }
+  },
+  "monitor": {
+    "enabled": true,
+    "interval_seconds": 30,
+    "metrics_interval_seconds": 10
+  },
+  "features": {},
+  "selfupdate": {
+    "check": true,
+    "repo": "",
+    "branch": "main"
+  },
+  "setup": {
+    "detected_at": null
+  },
+  "own_networks": []
+}

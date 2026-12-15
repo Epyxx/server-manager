@@ -1,0 +1,5 @@
+[Unit]
+Description=Apache reload after the ban list changed
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/f2b-apache-reload

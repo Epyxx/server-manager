@@ -1,0 +1,9 @@
+# Laufzeitdaten und Geheimnisse
+data/*
+!data/CONFIG.md
+!data/config.example.json
+.venv/
+__pycache__/
+*.pyc
+*.bak
+*.log

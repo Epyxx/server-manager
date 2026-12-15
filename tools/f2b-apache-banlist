@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Apache ban list filled by fail2ban: f2b-apache-banlist ban|unban|list|rebuild [IP]
+
+Behind Cloudflare iptables only sees Cloudflare addresses, while Apache knows the real visitor IP (mod_remoteip). This script
+writes the banned IPs as <If> blocks to /etc/apache2/conf-available/f2b-banlist.conf (Require all denied, so HTTP 403 without
+touching PHP or the backend) and triggers a debounced Apache reload. State: /var/lib/f2b-apache/ips.json
+"""
+import fcntl, hashlib, ipaddress, json, os, subprocess, sys, tempfile
+
+STATE = "/var/lib/f2b-apache/ips.json"
+PERM = "/var/lib/f2b-apache/permanent.json"
+CONF = "/etc/apache2/conf-available/f2b-banlist.conf"
+MAX = 1500
+LINE_MAX = 6000
+ADMIN_FILE = "/etc/fail2ban/admin-ips.list"
+PRIVATE = ("127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "fe80::/10", "fc00::/7")
+
+
+def never_nets():
+    out = [ipaddress.ip_network(n) for n in PRIVATE]
+    try:
+        for line in subprocess.run(["ip", "-o", "addr", "show"], capture_output=True, text=True, timeout=10).stdout.splitlines():
+            f = line.split()
+            if len(f) > 3 and f[2] in ("inet", "inet6"):
+                out.append(ipaddress.ip_network(f[3].split("/")[0] + ("/128" if f[2] == "inet6" else "/32"), strict=False))
+    except Exception:
+        pass
+    try:
+        for line in open(ADMIN_FILE):
+            line = line.split("#")[0].strip()
+            if line:
+                out.append(ipaddress.ip_network(line, strict=False))
+    except (OSError, ValueError):
+        pass
+    return out
+
+
+NEVER = never_nets()
+
+
+def load():
+    try:
+        return json.load(open(STATE))
+    except Exception:
+        return []
+
+
+def load_perm():
+    out = []
+    try:
+        for e in json.load(open(PERM)):
+            try:
+                net = ipaddress.ip_network(e["net"], strict=False)
+            except Exception:
+                continue
+            if any(net.version == n.version and net.overlaps(n) for n in NEVER):
+                continue
+            out.append(str(net.network_address) if net.num_addresses == 1 else str(net))
+    except Exception:
+        pass
+    return out
+
+
+def render(ips):
+    perm = [p for p in load_perm() if p not in ips]
+    ips = list(ips) + perm
+    head = ("# Maintained by fail2ban (/usr/local/sbin/f2b-apache-banlist), do not edit by hand.\n"
+            "# Banned visitor IPs (useragent_addr is the real IP thanks to mod_remoteip) get HTTP 403.\n"
+            "# Dynamic: fail2ban (/var/lib/f2b-apache/ips.json), permanent: Server Manager scanner detection (permanent.json).\n"
+            "# Turn off: a2disconf f2b-banlist && systemctl reload apache2\n")
+    if not ips:
+        return head + '<If "1 == 0">\n    Require all denied\n</If>\n'
+    lines, cur, size = [], [], 0
+    for ip in ips:
+        if cur and size + len(ip) + 1 > LINE_MAX:
+            lines.append(cur)
+            cur, size = [], 0
+        cur.append(ip)
+        size += len(ip) + 1
+    lines.append(cur)
+    body = "".join(f"        Require not ip {' '.join(c)}\n" for c in lines)
+    return head + '<If "true">\n    AuthMerging And\n    <RequireAll>\n        Require all granted\n' + body + "    </RequireAll>\n</If>\n"
+
+
+def write_conf(ips):
+    new = render(ips)
+    try:
+        old = open(CONF).read()
+    except Exception:
+        old = None
+    if new == old:
+        return False
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(CONF), prefix=".f2b-")
+    with os.fdopen(fd, "w") as f:
+        f.write(new)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, CONF)
+    return True
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    cmd = sys.argv[1]
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    with open(STATE + ".lock", "w") as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        ips = load()
+        if cmd in ("ban", "unban"):
+            ip = str(ipaddress.ip_address(sys.argv[2]))
+            if cmd == "ban":
+                if any(ipaddress.ip_address(ip) in n for n in NEVER):
+                    print(f"{ip}: local, internal or admin IP, not banned")
+                    return
+                if ip not in ips:
+                    ips.append(ip)
+                    ips = ips[-MAX:]
+            elif ip in ips:
+                ips.remove(ip)
+        elif cmd == "list":
+            print("\n".join(ips))
+            return
+        elif cmd != "rebuild":
+            sys.exit(__doc__)
+        json.dump(ips, open(STATE, "w"))
+        if write_conf(ips):
+            subprocess.run(["systemctl", "start", "--no-block", "f2b-apache-reload.service"], check=False)
+
+
+main()
