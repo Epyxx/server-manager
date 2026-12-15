@@ -523,19 +523,19 @@ def checks():
     age_h = (time.time() - (st.get("tracker", {}).get("fetched") or st.get("checked", 0))) / 3600
     if st.get("errors") or st.get("stale") or age_h > 48:
         msg = "; ".join(st.get("errors") or []) or f"Data not refreshed for {age_h:.0f} h"
-        res.append(dict(id="sec.data", group="Security", name="CVE-Datenquellen", status="warn", message=msg[:200]))
+        res.append(dict(id="sec.data", group="Security", name="CVE data sources", status="warn", message=msg[:200]))
     else:
-        res.append(dict(id="sec.data", group="Security", name="CVE-Datenquellen", status="ok",
+        res.append(dict(id="sec.data", group="Security", name="CVE data sources", status="ok",
                         message=f"Queried Debian Tracker, CISA KEV, EPSS, php.net (last {time.strftime('%m-%d %H:%M', time.localtime(st['checked']))}, {st.get('packages', 0)} packages checked)"))
     fx = s["fixable"]
     if fx:
         crit = any(f["risk"] >= 2 for f in fx) or s["oldest_fix_days"] >= th["crit_days"]
-        res.append(dict(id="sec.fix", group="Security", name="Sicherheitsupdates (CVE)", status="crit" if crit else "warn",
+        res.append(dict(id="sec.fix", group="Security", name="Security updates (CVE)", status="crit" if crit else "warn",
                         message=f"{len({f['source'] for f in fx})} package(s) with {len(fx)} CVE(s) fixed but not installed: {_top(fx)} "
                                 f"- open for {s['oldest_fix_days']:.0f} days (apt update && apt upgrade)"))
     else:
         inac = [f for f in s["inactive"] if f["kind"] == "fixable"]
-        res.append(dict(id="sec.fix", group="Security", name="Sicherheitsupdates (CVE)", status="info" if inac else "ok",
+        res.append(dict(id="sec.fix", group="Security", name="Security updates (CVE)", status="info" if inac else "ok",
                         message="all known fixes installed" + (f" (pending only in services that are not running: {_top(inac)})" if inac else "")))
     rb = s["reboot"]
     if tot.get("reboot"):

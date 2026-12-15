@@ -211,7 +211,7 @@ def preflight(p, stage):
         pp = p["paper"]
         say(f"Downloading Paper {pp['version']} build {pp['build']}...")
         n = download(pp["url"], os.path.join(stage, "paper.jar"), sha256=pp["sha256"])
-        say(f"   {n / 1024 / 1024:.1f} MB, SHA-256 stimmt")
+        say(f"   {n / 1024 / 1024:.1f} MB, SHA-256 matches")
     for it in p.get("plugins", []):
         if it["action"] != "update":
             continue
@@ -440,7 +440,7 @@ def prune(p):
 
 def run(p):
     stage = os.path.join(p["backup_dir"], "new")
-    write_state(p, status="running", stage="Vorbereitung", messages=[])
+    write_state(p, status="running", stage="Preparation", messages=[])
     try:
         preflight(p, stage)
         write_state(p, stage="Warn players")
@@ -451,13 +451,13 @@ def run(p):
         make_backup(p)
     except Fail as e:
         say(f"ERROR: {e}")
-        write_state(p, status="failed", stage="abgebrochen", error=str(e))
+        write_state(p, status="failed", stage="aborted", error=str(e))
         if not server_running(p) and p.get("restart_on_abort", True):
             say("Starting the server again, unchanged...")
             init(p, "start")
         return 1
     try:
-        write_state(p, stage="Austausch")
+        write_state(p, stage="Swap")
         changed = apply_changes(p, stage)
         write_state(p, stage="Start", changed=changed)
         ok, warns = start_and_verify(p)
@@ -467,7 +467,7 @@ def run(p):
     shutil.rmtree(stage, ignore_errors=True)
     if ok:
         status = "warnings" if warns else "success"
-        write_state(p, status=status, stage="fertig", warnings=warns)
+        write_state(p, status=status, stage="done", warnings=warns)
         for w in warns:
             say("   Note in the log: " + w)
         say("Upgrade finished." if not warns else "Upgrade finished, but with notes in the log (see above).")
@@ -486,7 +486,7 @@ def run(p):
 
 
 def rollback(p):
-    write_state(p, stage="Rollback (manuell)")
+    write_state(p, stage="Rollback (manual)")
     try:
         ok, warns = restore(p, "requested manually")
     except Exception as e:

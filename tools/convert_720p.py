@@ -160,7 +160,7 @@ def classify(info, args):
         return (False, "4K/UHD (allowed with --include-4k)") if not args.include_4k else (True, "4K")
     if not (w >= 1700 or h >= 900):
         return False, f"already {w}x{h}"
-    return True, "1080p-Klasse"
+    return True, "1080p class"
 
 
 def est_saving(info, mode):
@@ -267,11 +267,11 @@ def encode(src, tmp, info, args, idx, total, stats, prog):
                 if not JSON_MODE:
                     width = max(10, min(40, cols - 75))
                     l1 = (f"{cyan(f'[{idx}/{total}]')} {bar(frac, width)} {bold(f'{frac * 100:5.1f}%')}  "
-                          f"{state['fps']:5.1f} fps  {state['speed']:>6}  vergangen {hms(el)}  ETA {hms(eta)}  "
+                          f"{state['fps']:5.1f} fps  {state['speed']:>6}  elapsed {hms(el)}  ETA {hms(eta)}  "
                           f"{human(state['size'])}" + (f" (~{human(est)})" if est else ""))
-                    l2 = (f"Gesamt: {bar(overall, width)} {overall * 100:5.1f}%  "
+                    l2 = (f"Overall: {bar(overall, width)} {overall * 100:5.1f}%  "
                           f"done {stats['done']}  skipped {stats['skipped']}  failed {stats['failed']}  "
-                          f"gespart {green(human(stats['saved']))}  Rest-ETA {hms(rest_eta)}")
+                          f"saved {green(human(stats['saved']))}  Remaining ETA {hms(rest_eta)}")
                     prog.draw(trunc(l1, cols + 20), trunc(l2, cols + 20))
     rc = proc.wait()
     th.join(timeout=2)
@@ -365,7 +365,7 @@ def finalize(src, tmp, rel, st, args, info):
     if dst != src:
         action += f"; renamed: {dst.name}"
     if renamed:
-        action += f"; {len(renamed)} Begleitdatei(en) umbenannt"
+        action += f"; {len(renamed)} companion file(s) renamed"
     return action, dst
 
 
@@ -426,7 +426,7 @@ def main():
                    help="x265 preset (default medium; fast is much faster)")
     q.add_argument("--threads", type=int, default=max(2, (os.cpu_count() or 4) // 2), help="x265 threads (default: half the CPU count)")
     q.add_argument("--ten-bit", action="store_true", help="10-bit output (less banding, not every device plays it directly)")
-    f = ap.add_argument_group("Auswahl / Sicherheit")
+    f = ap.add_argument_group("Selection / safety")
     f.add_argument("--dry-run", action="store_true", help="only show what would happen")
     f.add_argument("--limit", type=int, default=0, help="convert at most N files (for testing)")
     f.add_argument("--no-recursive", action="store_true", help="do not search subfolders")
@@ -437,7 +437,7 @@ def main():
     f.add_argument("--include-hdr", action="store_true", help="also convert HDR files (colours may look flat, no tone mapping)")
     f.add_argument("--yes", "-y", action="store_true", help="do not ask before starting")
     ap.add_argument("--json-progress", action="store_true", help="machine-readable JSON lines instead of the status display (for the Server Manager)")
-    ap.add_argument("--log", default=str(Path(__file__).resolve().with_name("convert_720p.log")), help="Logdatei")
+    ap.add_argument("--log", default=str(Path(__file__).resolve().with_name("convert_720p.log")), help="Log file")
     args = ap.parse_args()
     JSON_MODE = args.json_progress
     if JSON_MODE:
@@ -477,7 +477,7 @@ def main():
             say(dim(f"Leftover of an aborted run removed:  {p.name}"))
 
     files = collect(root, args)
-    say(bold(f"Analysiere {len(files)} Videodatei(en) in {root} …"))
+    say(bold(f"Analysing {len(files)} video file(s) in {root} …"))
     todo, skipped = [], []
     for i, p in enumerate(files, 1):
         if STOP["flag"]:
@@ -526,10 +526,10 @@ def main():
         total_dur = sum(i["duration"] for _, i in todo)
     mode_txt = f"original -> {args.backup_dir}" if args.backup_dir else red("original is DELETED after verification")
     label = "1080p → 720p + x265" if args.mode == "scale" else "codec -> x265 (resolution stays)"
-    say(f"\nModus: {label}, CRF {args.crf}, Preset {args.preset}, {args.threads} Threads, {'10' if args.ten_bit else '8'}-Bit, {mode_txt}")
+    say(f"\nMode: {label}, CRF {args.crf}, Preset {args.preset}, {args.threads} Threads, {'10' if args.ten_bit else '8'}-Bit, {mode_txt}")
     if not args.yes:
         if not sys.stdin.isatty() or input("Start? [y/N] ").strip().lower() not in ("y", "yes"):
-            sys.exit("Abgebrochen.")
+            sys.exit("Aborted.")
 
     stats = dict(done=0, failed=0, skipped=len(skipped), saved=0, media_done=0.0, media_total=total_dur, enc_time=0.0)
     prog = Progress()

@@ -5,7 +5,7 @@ async function mcUpdates() {
   let o; try { o = await api('/api/updates/minecraft'); } catch (e) { box.innerHTML = ''; return; }
   const st = o.state || {}, p = st.paper || {}, rows = st.plugins || [], staged = o.staged || {};
   const checked = st.checked ? 'last checked ' + ago(st.checked) : (o.busy ? 'check running...' : 'not checked yet');
-  const dateOf = s => s ? new Date(s).toLocaleDateString('en-GB') : '';
+  const dateOf = s => s ? new Date(s).toLocaleDateString(LTAG) : '';
   let paper;
   if (!p.mc) paper = `<div class="notice">Could not determine the Paper version.</div>`;
   else if (p.error) paper = `<div class="notice warn">${esc(p.error)}</div>`;
@@ -18,7 +18,7 @@ async function mcUpdates() {
   try {
     const [t, us] = await Promise.all([api('/api/mcupgrade/targets'), api('/api/mcupgrade/state')]);
     const cur = t.current, newest = (t.targets || [])[0];
-    const supp = x => x.support === 'SUPPORTED' ? badge('ok', 'supported') : x.support ? badge('warn', 'unsupported' + (x.support_end ? ' since ' + new Date(x.support_end).toLocaleDateString('en-GB') : '')) : '';
+    const supp = x => x.support === 'SUPPORTED' ? badge('ok', 'supported') : x.support ? badge('warn', 'unsupported' + (x.support_end ? ' since ' + new Date(x.support_end).toLocaleDateString(LTAG) : '')) : '';
     const hist = (us.history || []).filter((e, i) => i < 4 || e.backup_exists).map(e => {
       const stb = { success: badge('ok', 'successful'), warnings: badge('warn', 'with warnings'), failed: badge('crit', 'aborted'), rolled_back: badge('info', 'rolled back'), rollback_failed: badge('crit', 'rollback failed'), running: badge('info', 'running') }[e.status] || esc(e.status);
       return `<tr><td>${esc(dt(e.started))}</td><td>${esc(e.mode === 'version' ? e.from_version + ' → ' + e.to_version : 'Plugins')}</td><td>${stb}</td><td class="muted small">${esc((e.plugins || []).join(', '))}</td>

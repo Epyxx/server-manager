@@ -5,7 +5,7 @@ hardware, services, Apache vhosts and Let's Encrypt certificates, mail (Postfix/
 Jellyfin/jDownloader/media library, logs, config files and known vulnerabilities (CVE).
 
 * Backend: Python 3 (Flask + Waitress, SQLite). Only `Flask`, `psutil`, `PyYAML` and `waitress` are needed.
-* Frontend: a single-page app in plain HTML/CSS/JS. No build step, no external CDNs. The interface is in English.
+* Frontend: a single-page app in plain HTML/CSS/JS. No build step, no external CDNs. English is the source language; a language picker (login screen and sidebar) switches to the installed translations, German is included, and the browser language is used by default. See [docs/LANGUAGES.md](docs/LANGUAGES.md) for adding more.
 * System calls never go through a shell (`subprocess` with argument lists).
 * **It adapts to your server.** Paths, services and installed software are detected on the first start. Areas for software you
   don't have (mail, Docker, Minecraft...) simply don't show up.

@@ -276,7 +276,7 @@ def api_unban():
     jail = d.get("jail")
     if jail:
         if jail not in _jail_names():
-            return jsonify(error="Unbekannter Jail"), 400
+            return jsonify(error="Unknown jail"), 400
         r = run(["fail2ban-client", "set", jail, "unbanip", ip], timeout=15)
     else:
         r = run(["fail2ban-client", "unban", ip], timeout=15)
@@ -292,7 +292,7 @@ def api_unban_all():
     jail = d.get("jail")
     if jail:
         if jail not in _jail_names():
-            return jsonify(error="Unbekannter Jail"), 400
+            return jsonify(error="Unknown jail"), 400
         ips = [b["ip"] for b in _jail_state(jail)["bans"]]
         rs = [run(["fail2ban-client", "set", jail, "unbanip", ip], timeout=15) for ip in ips]
         ok, n = all(r.ok for r in rs), len(ips)
@@ -313,7 +313,7 @@ def api_ban():
         return jsonify(error="Invalid IP address"), 400
     jail = d.get("jail")
     if jail not in _jail_names():
-        return jsonify(error="Unbekannter Jail"), 400
+        return jsonify(error="Unknown jail"), 400
     if ip == client_ip():
         return jsonify(error="That is your own address, you would lock yourself out"), 400
     if ipaddress.ip_address(ip).is_loopback:

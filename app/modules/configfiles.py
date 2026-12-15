@@ -77,7 +77,7 @@ def registry():
     pf_reload = _cmd(["postfix", "reload"])
     add("postfix.main", "main.cf", "Postfix", f"{pf}/main.cf", pf_check, pf_reload)
     add("postfix.master", "master.cf", "Postfix", f"{pf}/master.cf", pf_check, pf_reload)
-    add("postfix.virtual", "virtual (Aliasse)", "Postfix", f"{pf}/virtual", lambda path: _postmap(path), pf_reload,
+    add("postfix.virtual", "virtual (aliases)", "Postfix", f"{pf}/virtual", lambda path: _postmap(path), pf_reload,
         note="Compiled with postmap automatically after saving.")
     add("postfix.vmailbox", "vmailbox (mailboxes)", "Postfix", f"{pf}/vmailbox", lambda path: _postmap(path), pf_reload)
     add("dovecot.main", "dovecot.conf", "Dovecot", "/etc/dovecot/dovecot.conf", _cmd(["doveconf", "-n"]),

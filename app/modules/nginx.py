@@ -233,7 +233,7 @@ def checks():
     if not shutil.which("nginx", path=os.environ.get("PATH", "") + ":/usr/sbin:/sbin"):
         return []
     ct = configtest()
-    res = [dict(id="nginx.config", group="Nginx", name="Konfigurationstest", status="ok" if ct["ok"] else "crit",
+    res = [dict(id="nginx.config", group="Nginx", name="Config test", status="ok" if ct["ok"] else "crit",
                 message="Syntax OK" if ct["ok"] else ct["output"][:200])]
     for s in sites():
         if s["name"] == "_default_" or not s["enabled"] or "." not in s["name"]:

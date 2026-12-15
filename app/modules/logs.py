@@ -17,9 +17,9 @@ def _static():
     p = CFG["paths"]
     STATIC.clear()
     items = [
-        ("journal", "Systemjournal (alles)", "System", "journal", None),
+        ("journal", "System journal (all)", "System", "journal", None),
         ("kernel", "Kernel (dmesg)", "System", "cmd", ["journalctl", "-k", "-o", "short-iso", "--no-pager", "-n", "{n}"]),
-        ("auth", "Anmeldungen (auth.log)", "System", "file", p["auth_log"]),
+        ("auth", "Logins (auth.log)", "System", "file", p["auth_log"]),
         ("apache.error", "Apache - default host error", "Apache", "file", os.path.join(p["apache_log_dir"], "error_default.log")),
         ("apache.access", "Apache - default host access", "Apache", "file", os.path.join(p["apache_log_dir"], "access_default.log")),
         ("mail", "Mail (mail.log)", "Mail", "file", p["mail_log"]),
@@ -56,7 +56,7 @@ def dynamic_sources():
     mc = os.path.join(CFG["minecraft"]["dir"], "logs")
     for f in sorted(listdir(mc), reverse=True)[:15]:
         if f != "latest.log":
-            out.append(dict(id=f"minecraft:{f}", label=f"Minecraft – {f}", group="Minecraft (Archiv)"))
+            out.append(dict(id=f"minecraft:{f}", label=f"Minecraft – {f}", group="Minecraft (archive)"))
     out += plugins.log_sources()
     r = run(["docker", "ps", "-a", "--format", "{{.Names}}"], timeout=10)
     for n in sorted(r.out.split()):

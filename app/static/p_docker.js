@@ -1,7 +1,7 @@
 'use strict';
 const dk = { tab: 'containers', filter: '', onlyRunning: false };
 
-registerPage({ id: 'docker', title: 'Docker-Container', icon: '🐳', order: 50, auto: 20, async render(el) {
+registerPage({ id: 'docker', title: 'Docker containers', icon: '🐳', order: 50, auto: 20, async render(el) {
   const t = tabs({ containers: 'Container', images: 'Images', system: 'System' }, dk.tab, 'dk-tab');
   const fn = { containers: dkContainers, images: dkImages, system: dkSystem }[dk.tab];
   const keep = $('#dk-filter') ? $('#dk-filter').value : dk.filter;
@@ -18,15 +18,15 @@ async function dkContainers() {
   const ports = c => c.ports.filter(p => p.host_port).map(p => { const e = EXPO[p.exposure?.verdict]; return `<span class="mono" title="${esc(p.exposure?.detail || '')}">${p.host_ip === '127.0.0.1' ? '127.0.0.1:' : ''}${p.host_port}→${p.container_port}/${p.proto}</span>${e ? ' ' + badge(e[0], e[1]) : ''}`; }).join('<br>') || '<span class="muted">–</span>';
   let rows = o.containers; if (dk.onlyRunning) rows = rows.filter(c => c.running);
   return `<div class="grid g4">
-    <div class="card kpi"><div class="l">Container</div><div class="v">${s.total}</div><div class="s">${s.running} laufen · ${s.stopped} gestoppt</div></div>
-    <div class="card kpi"><div class="l">Probleme</div><div class="v" style="color:var(--${s.unhealthy ? 'crit' : 'ok'})">${s.unhealthy}</div><div class="s">unhealthy</div></div>
-    <div class="card kpi"><div class="l">CPU gesamt</div><div class="v">${pct(o.containers.reduce((a, c) => a + (c.stats?.cpu || 0), 0))}</div><div class="s">aller Container</div></div>
-    <div class="card kpi"><div class="l">RAM gesamt</div><div class="v">${bytes(o.containers.reduce((a, c) => a + (c.stats?.mem || 0), 0))}</div><div class="s">aller Container</div></div></div>
+    <div class="card kpi"><div class="l">Container</div><div class="v">${s.total}</div><div class="s">${s.running} running · ${s.stopped} stopped</div></div>
+    <div class="card kpi"><div class="l">Problems</div><div class="v" style="color:var(--${s.unhealthy ? 'crit' : 'ok'})">${s.unhealthy}</div><div class="s">unhealthy</div></div>
+    <div class="card kpi"><div class="l">CPU total</div><div class="v">${pct(o.containers.reduce((a, c) => a + (c.stats?.cpu || 0), 0))}</div><div class="s">all containers</div></div>
+    <div class="card kpi"><div class="l">RAM total</div><div class="v">${bytes(o.containers.reduce((a, c) => a + (c.stats?.mem || 0), 0))}</div><div class="s">all containers</div></div></div>
   <div class="card"><div class="toolbar"><input id="dk-filter" placeholder="Filter..." data-input="dkFilter" style="min-width:220px"><label class="inline"><input type="checkbox" ${dk.onlyRunning ? 'checked' : ''} data-act="dk-run"> running only</label><div class="grow"></div><span class="muted small">${s.updates_checked ? 'Image updates checked ' + ago(s.updates_checked) + ' · ' + s.updates + ' available' : 'Image updates not checked yet'}</span>${isAdmin() ? btn('dk-check', 'Check for updates') : ''}</div>${table([
     { h: 'Name', f: c => `<b>${esc(c.name)}</b><div class="muted small">${esc(c.image)}${c.compose ? ' · ' + esc(c.compose) : ''}</div>` },
     { h: 'Status', f: c => stBadge(c) + `<div class="muted small">${c.running ? (c.started ? dur(Date.now() / 1000 - c.started) : '') : (c.finished ? ago(c.finished) : '')}${c.restart_count ? ` · ${c.restart_count}× restarts` : ''}</div>` },
     { h: 'CPU', cls: 'num', f: c => c.stats ? pct(c.stats.cpu) : '–' }, { h: 'RAM', cls: 'num', f: c => c.stats ? bytes(c.stats.mem) : '–' },
-    { h: 'Image-Update', f: dkUpdateBadge },
+    { h: 'Image update', f: dkUpdateBadge },
     { h: 'Ports (Host→Container)', cls: 'wrap', f: ports },
     { h: '', f: c => `<div class="btns">${isAdmin() && c.update?.status === 'update' && c.update_mode ? btn('dk-update', 'Update', { n: c.name, m: c.update_mode, i: c.image, ...(c.update.guard ? { gl: c.update.guard.local || '', gr: c.update.guard.remote || '', gj: c.update.guard.major_jump ? '1' : '0' } : {}) }, 'primary') : ''}${isAdmin() && c.rollback ? btn('dk-rollback', 'Rollback', { n: c.name, v: c.rollback.image_id, t: dt(c.rollback.ts) }) : ''}${isAdmin() ? (c.running ? btn('dk', 'Restart', { n: c.name, a: 'restart' }) + btn('dk', 'Stop', { n: c.name, a: 'stop' }, 'danger') : btn('dk', 'Start', { n: c.name, a: 'start' }, 'primary')) : ''}${btn('goto-log', 'Logs', { src: 'docker:' + c.name })}${isAdmin() ? btn('dk-info', 'Details', { n: c.name }) : ''}</div>` },
   ], rows)}</div>`;
@@ -36,12 +36,12 @@ window.dkFilter = dkFilter;
 A['dk-run'] = (d, el) => { dk.onlyRunning = el.checked; refreshPage(); };
 A.dk = async d => {
   if (['stop', 'restart'].includes(d.a) && !await confirmBox(`${d.a === 'stop' ? 'Stop' : 'Restart'} the container <b>${esc(d.n)}</b>?`, { danger: d.a === 'stop' })) return;
-  await act(() => post(`/api/docker/containers/${encodeURIComponent(d.n)}/${d.a}`), 'Erledigt'); refreshPage(); pollHealth();
+  await act(() => post(`/api/docker/containers/${encodeURIComponent(d.n)}/${d.a}`), 'Done'); refreshPage(); pollHealth();
 };
 A['dk-info'] = async d => {
   const c = await api('/api/docker/containers/' + encodeURIComponent(d.n));
   modal({ title: esc(c.name), wide: true, buttons: [...(c.update_mode ? [{ label: c.update_mode === 'compose' ? 'Update image (pull + up)' : 'Update image (recreate container)', cls: 'primary', onclick: () => A['dk-update']({ n: c.name, m: c.update_mode, i: c.image }) }] : []), { label: 'Close' }], body: `
-    ${kv({ Image: esc(c.image), Befehl: `<span class="mono">${esc(c.cmd)}</span>`, Restart_Policy: esc(c.restart_policy), Netzwerke: c.networks.map(esc).join(', '), Netzwerkmodus: esc(c.net_mode), Compose: c.compose ? esc(c.compose) + ' (' + esc(c.compose_dir || '') + ')' : '', Erstellt: dt(c.created), Privilegiert: c.privileged ? badge('warn', 'ja') : 'nein', Speicherlimit: c.mem_limit ? bytes(c.mem_limit) : 'keins', Healthcheck: c.health ? esc(c.health) + (c.health_log.length ? `<pre class="log">${c.health_log.map(esc).join('\n')}</pre>` : '') : 'keiner' })}
+    ${kv({ Image: esc(c.image), Command: `<span class="mono">${esc(c.cmd)}</span>`, Restart_Policy: esc(c.restart_policy), Networks: c.networks.map(esc).join(', '), Network_mode: esc(c.net_mode), Compose: c.compose ? esc(c.compose) + ' (' + esc(c.compose_dir || '') + ')' : '', Created: dt(c.created), Privileged: c.privileged ? badge('warn', 'yes') : 'no', Memory_limit: c.mem_limit ? bytes(c.mem_limit) : 'none', Healthcheck: c.health ? esc(c.health) + (c.health_log.length ? `<pre class="log">${c.health_log.map(esc).join('\n')}</pre>` : '') : 'none' })}
     <h4 style="margin-top:12px">Mounts</h4>${table([{ h: 'Type', f: m => esc(m.type) }, { h: 'Source', cls: 'mono wrap', f: m => esc(m.src) }, { h: 'Target', cls: 'mono wrap', f: m => esc(m.dst) }, { h: 'RW', f: m => m.rw ? 'yes' : 'read only' }], c.mounts, { empty: 'none' })}
     <h4 style="margin-top:12px">Environment variables (secrets masked)</h4><pre class="log">${c.env.map(esc).join('\n') || '(none)'}</pre>` });
 };
@@ -78,6 +78,6 @@ A['dk-rollback'] = async d => {
 async function dkSystem() {
   const o = await api('/api/docker/system');
   return `<div class="grid g2"><div class="card"><h3>Disk usage (Docker ${esc(o.version)})</h3>${table([{ h: 'Type', f: d => esc(d.Type) }, { h: 'Count', cls: 'num', f: d => d.TotalCount }, { h: 'Active', cls: 'num', f: d => d.Active }, { h: 'Size', cls: 'num', f: d => esc(d.Size) }, { h: 'Reclaimable', cls: 'num', f: d => esc(d.Reclaimable) }], o.df)}</div>
-  <div class="card"><h3>Netzwerke</h3>${table([{ h: 'Name', f: n => esc(n.Name) }, { h: 'Treiber', f: n => esc(n.Driver) }, { h: 'Scope', f: n => esc(n.Scope) }], o.networks)}</div></div>
-  <div class="card"><h3>Volumes (${o.volumes.length})</h3>${table([{ h: 'Name', cls: 'mono wrap', f: v => esc(v.Name) }, { h: 'Treiber', f: v => esc(v.Driver) }], o.volumes)}</div>`;
+  <div class="card"><h3>Networks</h3>${table([{ h: 'Name', f: n => esc(n.Name) }, { h: 'Driver', f: n => esc(n.Driver) }, { h: 'Scope', f: n => esc(n.Scope) }], o.networks)}</div></div>
+  <div class="card"><h3>Volumes (${o.volumes.length})</h3>${table([{ h: 'Name', cls: 'mono wrap', f: v => esc(v.Name) }, { h: 'Driver', f: v => esc(v.Driver) }], o.volumes)}</div>`;
 }

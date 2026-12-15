@@ -72,15 +72,15 @@ def _ua_class(ua):
     if c is not None:
         return c
     if not ua or ua == "-":
-        c = "leer"
+        c = "empty"
     elif TOOL_RE.search(ua):
-        c = "Skript/Tool"
+        c = "Script/tool"
     elif BOT_RE.search(ua):
         c = "Bot/Crawler"
     elif ua.startswith(("Mozilla/", "Opera/")):
         c = "Browser"
     else:
-        c = "Sonstige"
+        c = "Other"
     if len(_ua_cache) > 20000:
         _ua_cache.clear()
     _ua_cache[ua] = c
@@ -433,7 +433,7 @@ def _timing(a):
 def _site_row(vhost, a):
     peak = max(a["hourly"].items(), key=lambda kv: kv[1][0], default=(None, [0]))
     return dict(name=vhost, label=_label(vhost), requests=a["n"], unique_ips=len(a["ips"]), bytes=a["b"], s2=a["s2"], s3=a["s3"], s4=a["s4"],
-                s5=a["s5"], bots=sum(v for k, v in a["ua"].items() if k in ("Bot/Crawler", "Skript/Tool")), last=a["last"] or None,
+                s5=a["s5"], bots=sum(v for k, v in a["ua"].items() if k in ("Bot/Crawler", "Script/tool")), last=a["last"] or None,
                 peak_hour=peak[0], peak_requests=peak[1][0], err_total=a["e_n"], err_error=a["e_error"], err_warn=a["e_warn"], **_timing(a))
 
 

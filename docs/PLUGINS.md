@@ -76,6 +76,16 @@ Optional hooks:
 A page needs its group in `checks()` to match the menu entry so that the status dot is right: set
 `GROUP_OF.my_module = ['My module'];` in the script file.
 
+## Translations
+
+A plugin page can ship its own translations. In `page.js`, after registering the page, call
+
+```js
+addTranslations('de', { 'Hello world': 'Hallo Welt' });
+```
+
+Keys are the English texts; see [LANGUAGES.md](LANGUAGES.md) for the matching rules.
+
 ## Security
 
 Plugins run with all the rights of the manager (root). A plugin is therefore only loaded if the plugin folder, `plugin.json`, the

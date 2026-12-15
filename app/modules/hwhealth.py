@@ -403,9 +403,9 @@ def checks():
                         status="warn" if pct >= 1 else "ok",
                         message=f"CPU throttled for {ms / 1000:.0f} s since boot because of heat ({pct:.2f} % of uptime)"))
     hs, hm = heat_status()
-    res.append(dict(id="hw.heat", group="Hardware", name="CPU-Hitze (Dauer)", status=hs, message=hm))
+    res.append(dict(id="hw.heat", group="Hardware", name="CPU heat (duration)", status=hs, message=hm))
     k = kernel_messages()
     if k["hardware"]:
-        res.append(dict(id="hw.kernel", group="Hardware", name="Kernel-Hardwaremeldungen", status="warn",
+        res.append(dict(id="hw.kernel", group="Hardware", name="Kernel hardware messages", status="warn",
                         message=f"{len(k['hardware'])} message(s) since boot, latest:  {k['hardware'][-1][:140]}"))
     return res

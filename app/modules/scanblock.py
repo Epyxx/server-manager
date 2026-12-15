@@ -222,7 +222,7 @@ def notify_scan(res, applied=None):
             lines.append(f"  ... and {len(new) - 10} more")
         lines.append("\nReview and ban: Server Manager → Web server → Scanner blocks.")
     subj = "[Server Manager] Scanner blocks: " + (f"{len(new)} new candidates" if new else "banned automatically")
-    if not health.send_notification(subj, "\n".join(lines) + f"\nZeit: {time.strftime('%Y-%m-%d %H:%M')}\n"):
+    if not health.send_notification(subj, "\n".join(lines) + f"\nTime: {time.strftime('%Y-%m-%d %H:%M')}\n"):
         return False
     cfg = core.load_cfg()
     cfg["notified"] = [c["net"] for c in cands]
@@ -400,7 +400,7 @@ def unblock():
         if b.get("allow", True):
             cfg = core.load_cfg()
             if all(a["net"] != net for a in cfg["allow"]):
-                cfg["allow"].append({"net": net, "added": datetime.date.today().isoformat(), "note": "entsperrt"})
+                cfg["allow"].append({"net": net, "added": datetime.date.today().isoformat(), "note": "unbanned"})
                 core.save_cfg(cfg)
         r = core.rebuild()
     if r.returncode != 0:

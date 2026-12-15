@@ -19,7 +19,7 @@ registerPage({ id: 'fail2ban', title: 'Fail2ban', icon: '🚫', order: 61, auto:
   const kpis = `<div class="grid g4">
     ${kpi('Active jails', o.jails.length, `${o.inactive.length} more defined in the configuration but off`)}
     ${kpi('Currently banned', uniq, `${o.bans.length} bans in ${o.jails.filter(j => j.banned).length} jails`)}
-    ${kpi('Failures (24 h)', a ? a.found24.toLocaleString('en-GB') : '–', a ? `${a.bans24} new bans in 24 h` : 'log not readable')}
+    ${kpi('Failures (24 h)', a ? a.found24.toLocaleString(LTAG) : '–', a ? `${a.bans24} new bans in 24 h` : 'log not readable')}
     ${kpi('Last banned', a && a.history.find(h => h.kind === 'ban') ? ago(a.history.find(h => h.kind === 'ban').t) : '–', a && a.history.find(h => h.kind === 'ban') ? esc(a.history.find(h => h.kind === 'ban').ip) + ' · ' + esc(a.history.find(h => h.kind === 'ban').jail) : '')}
   </div>`;
 
@@ -43,7 +43,7 @@ function f2Chart(a, colorOf) {
   return `<div class="card"><h3>Failures per hour (last 24 h)</h3>
     <div style="display:flex;gap:2px;align-items:flex-end;height:90px;border-bottom:1px solid var(--border,#8884)">${cols}</div>
     <div class="muted small" style="display:flex;justify-content:space-between;margin-top:2px"><span>24 h ago</span><span>now</span></div>
-    <div class="chart-legend" style="margin-top:6px">${names.map(n => `<span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${colorOf(n)};margin-right:4px"></i>${esc(n)}: ${a.per_jail[n].toLocaleString('en-GB')}</span>`).join('') || '<span>no failures</span>'}</div></div>`;
+    <div class="chart-legend" style="margin-top:6px">${names.map(n => `<span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${colorOf(n)};margin-right:4px"></i>${esc(n)}: ${a.per_jail[n].toLocaleString(LTAG)}</span>`).join('') || '<span>no failures</span>'}</div></div>`;
 }
 
 function f2Bans(o, colorOf) {
@@ -84,7 +84,7 @@ function f2Jails(o, a, colorOf) {
       'Log files': list(j.logpath),
       'Actions': j.actions.map(x => `<code>${esc(x)}</code>`).join(' '),
       'Exempt IPs': list(j.ignoreip) + (o.admin_ips.length ? `<div class="muted small">+ admin IPs (${o.admin_ips.map(esc).join(', ')}) from the settings</div>` : ''),
-      'Failures': `${j.failed} in the current window · ${j.total_failed.toLocaleString('en-GB')} since start${a && a.per_jail[j.name] ? ` · ${a.per_jail[j.name].toLocaleString('en-GB')} in 24 h` : ''}`,
+      'Failures': `${j.failed} in the current window · ${j.total_failed.toLocaleString(LTAG)} since start${a && a.per_jail[j.name] ? ` · ${a.per_jail[j.name].toLocaleString(LTAG)} in 24 h` : ''}`,
     })}</div>`).join('');
   const inactive = o.inactive.length ? `<div class="card"><h3>More jails (defined in <code>jail.conf</code>, not active)</h3><div class="muted small" style="line-height:1.9">${o.inactive.map(n => `<span class="badge info" style="margin:0 4px 4px 0">${esc(n)}</span>`).join('')}</div>
     <p class="muted small" style="margin:8px 0 0">A jail is enabled with <code>enabled = true</code> in a file under <code>/etc/fail2ban/jail.d/</code> (page "Configs"). Then reload Fail2ban.</p></div>` : '';
@@ -96,7 +96,7 @@ function f2Attempts(a, o) {
   const ban = ip => o.bans.some(b => b.ip === ip);
   const top = `<div class="card"><h3>Most frequent sources (24 h)</h3>${table([
     { h: 'IP address', cls: 'mono', f: t => esc(t.ip) },
-    { h: 'Attempts', cls: 'num', f: t => t.n.toLocaleString('en-GB') },
+    { h: 'Attempts', cls: 'num', f: t => t.n.toLocaleString(LTAG) },
     { h: 'Jails', f: t => t.jails.map(j => `<span class="badge info">${esc(j)}</span>`).join(' ') },
     { h: 'Users (SSH)', cls: 'wrap small', f: t => t.users.length ? t.users.map(esc).join(', ') : '<span class="muted">–</span>' },
     { h: 'Last', f: t => `${esc(dt(t.last))}<div class="muted small">${ago(t.last)}</div>` },

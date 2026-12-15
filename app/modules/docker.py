@@ -357,7 +357,7 @@ def checks():
         elif c["running"] and c["health"] == "unhealthy":
             st, msg = "crit", "Healthcheck failed"
         elif c["running"] and c["state"] == "paused":
-            st, msg = "warn", "pausiert"
+            st, msg = "warn", "paused"
         elif c["running"]:
             st, msg = "ok", "running" + (", healthy" if c["health"] == "healthy" else "")
             if c["restart_count"] > 5 and c["started"] and now - c["started"] < 3600:
@@ -369,6 +369,6 @@ def checks():
             elif c["restart_policy"] in ("always", "unless-stopped") and recent:
                 st, msg = "warn", "stopped although the restart policy is active"
             else:
-                st, msg = "info", "gestoppt"
+                st, msg = "info", "stopped"
         res.append(dict(id=cid, group="Docker", name=c["name"], status=st, message=msg))
     return res

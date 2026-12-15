@@ -139,7 +139,7 @@ async function webTraffic() {
   const max = Math.max(1, ...t.map(x => x.requests));
   return `<div class="card"><h3>Requests in the last 24 h per website</h3><div class="muted small" style="margin-bottom:8px">Based on the last 3000 lines of each access log.</div>${table([
     { h: 'Website', f: x => `<b>${esc(x.name)}</b>` },
-    { h: 'Requests', cls: 'num', f: x => x.requests.toLocaleString('en-GB') + (x.sample_full && x.requests >= 2900 ? '+' : '') },
+    { h: 'Requests', cls: 'num', f: x => x.requests.toLocaleString(LTAG) + (x.sample_full && x.requests >= 2900 ? '+' : '') },
     { h: '', f: x => `<div style="min-width:140px">${bar(x.requests / max * 100, 101, 101)}</div>` },
     { h: '4xx', cls: 'num', f: x => x.client_errors }, { h: '5xx', cls: 'num', f: x => x.errors ? `<b style="color:var(--crit)">${x.errors}</b>` : 0 },
     { h: 'Data', cls: 'num', f: x => bytes(x.bytes) },
@@ -148,11 +148,11 @@ async function webTraffic() {
 
 const WL_CODES = { 200: 'OK', 201: 'Created', 204: 'No content', 206: 'Partial content', 301: 'Moved permanently', 302: 'Found', 304: 'Not modified', 400: 'Bad request', 401: 'Login required', 403: 'Forbidden', 404: 'Not found', 405: 'Method not allowed', 408: 'Timeout', 429: 'Too many requests', 499: 'Client closed request', 500: 'Server error', 502: 'Bad gateway', 503: 'Unavailable', 504: 'Gateway timeout' };
 const wlFlag = (code, name) => { if (!code) return '<span class="flag" title="Country unknown (private or not in the database)" style="opacity:.45">🌐</span>'; return `<span class="flag" title="${esc(name || code)}">${[...code.toUpperCase()].map(c => String.fromCodePoint(0x1F1E6 + c.charCodeAt(0) - 65)).join('')}</span>`; };
-const wlNum = n => (n || 0).toLocaleString('en-GB');
-const wlMs = ms => ms == null ? '–' : ms >= 1e9 ? '> 60 s' : ms >= 1000 ? '< ' + (ms / 1000).toLocaleString('en-GB') + ' s' : '< ' + ms + ' ms';
-const wlAvg = ms => ms == null ? '–' : ms >= 1000 ? (ms / 1000).toLocaleString('en-GB', { maximumFractionDigits: 1 }) + ' s' : ms + ' ms';
-const wlPct = (n, d) => d ? (n / d * 100).toLocaleString('en-GB', { maximumFractionDigits: n / d < 0.1 ? 2 : 1 }) + ' %' : '–';
-const wlHour = t => new Date(t * 1000).toLocaleString('en-GB', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const wlNum = n => (n || 0).toLocaleString(LTAG);
+const wlMs = ms => ms == null ? '–' : ms >= 1e9 ? '> 60 s' : ms >= 1000 ? '< ' + (ms / 1000).toLocaleString(LTAG) + ' s' : '< ' + ms + ' ms';
+const wlAvg = ms => ms == null ? '–' : ms >= 1000 ? (ms / 1000).toLocaleString(LTAG, { maximumFractionDigits: 1 }) + ' s' : ms + ' ms';
+const wlPct = (n, d) => d ? (n / d * 100).toLocaleString(LTAG, { maximumFractionDigits: n / d < 0.1 ? 2 : 1 }) + ' %' : '–';
+const wlHour = t => new Date(t * 1000).toLocaleString(LTAG, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const wlLevel = l => badge({ error: 'crit', warn: 'warn', notice: 'info' }[l] || 'info', { error: 'Error', warn: 'Warning', notice: 'Notice' }[l] || l);
 function wlBars(series) {
   const max = Math.max(1, ...series.map(x => x.n));
@@ -208,7 +208,7 @@ async function webLogDetail() {
   <div class="toolbar"><button class="btn small" data-act="wl-host">← All vhosts</button><h3 style="margin:0">${esc(s.label)}</h3></div>
   <div class="grid g4" style="margin-top:10px">
     <div class="card kpi"><div class="l">Requests</div><div class="v">${wlNum(s.requests)}</div><div class="s">${bytes(s.bytes)} transferred${s.last ? ' · last ' + esc(dt(s.last)) : ''}</div></div>
-    <div class="card kpi"><div class="l">Visitors (IPs)</div><div class="v">${wlNum(s.unique_ips)}</div><div class="s">${s.requests && s.unique_ips ? '⌀ ' + (s.requests / s.unique_ips).toLocaleString('en-GB', { maximumFractionDigits: 1 }) + ' requests per IP' : '–'}</div></div>
+    <div class="card kpi"><div class="l">Visitors (IPs)</div><div class="v">${wlNum(s.unique_ips)}</div><div class="s">${s.requests && s.unique_ips ? '⌀ ' + (s.requests / s.unique_ips).toLocaleString(LTAG, { maximumFractionDigits: 1 }) + ' requests per IP' : '–'}</div></div>
     <div class="card kpi"><div class="l">Success / errors</div><div class="v">${wlPct(s.s2 + s.s3, s.requests)}</div><div class="s">${wlNum(s.s4)}× 4xx · <span style="${s.s5 ? 'color:var(--crit);font-weight:600' : ''}">${wlNum(s.s5)}× 5xx</span></div></div>
     <div class="card kpi"><div class="l">Peak hour</div><div class="v" style="font-size:18px">${s.peak_hour ? esc(wlHour(s.peak_hour)) : '–'}</div><div class="s">${wlNum(s.peak_requests)} requests</div></div>
   </div>

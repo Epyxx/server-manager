@@ -631,7 +631,7 @@ def notify_docker(images):
     lines = []
     for i in new.values():
         g = i.get("guard") or {}
-        extra = f" – Node {g.get('local') or '?'} → {g.get('remote') or '?'}" + (" (HAUPTVERSION)" if g.get("major_jump") else "") if g else ""
+        extra = f" – Node {g.get('local') or '?'} → {g.get('remote') or '?'}" + (" (MAJOR VERSION)" if g.get("major_jump") else "") if g else ""
         lines.append(f"• {i['ref']}{extra} – Container: {', '.join(i['containers'])}")
     major = any((i.get("guard") or {}).get("major_jump") for i in new.values())
     subj = f"[Server Manager] Docker: {len(new)} new image version(s) available" + (" (major version)" if major else "")
@@ -730,7 +730,7 @@ def api_plugin():
     except (ValueError, zipfile.BadZipFile, urllib.error.URLError, OSError) as e:
         auth.audit("updates.plugin", f, False)
         return jsonify(error=str(e)), 400
-    auth.audit("updates.plugin", f"{info['file']}: {info['old']} -> {info['new']} (vorgemerkt)")
+    auth.audit("updates.plugin", f"{info['file']}: {info['old']} -> {info['new']} (queued)")
     return jsonify(ok=True, **info)
 
 

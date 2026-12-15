@@ -59,9 +59,9 @@ def jd_logs_dir():
 def jd_download_dir():
     try:
         m = re.search(r'"defaultdownloadfolder"\s*:\s*"([^"]+)"', read_text(JD("cfg", "org.jdownloader.settings.GeneralSettings.json")))
-        return m.group(1) if m else os.path.join(ROOT(), "_Eingang")
+        return m.group(1) if m else os.path.join(ROOT(), "_Inbox")
     except Exception:
-        return os.path.join(ROOT(), "_Eingang")
+        return os.path.join(ROOT(), "_Inbox")
 
 
 def list_dir(path, limit=300):

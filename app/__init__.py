@@ -36,6 +36,18 @@ def create_app():
         resp.headers["Cache-Control"] = "no-cache"
         return resp
 
+    @app.get("/locales.js")
+    def locales_js():
+        d = os.path.join(static, "locales")
+        parts = []
+        for n in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+            if n.endswith(".js"):
+                with open(os.path.join(d, n), encoding="utf-8") as f:
+                    parts.append(f.read())
+        resp = app.response_class("\n".join(parts), mimetype="text/javascript")
+        resp.headers["Cache-Control"] = "no-cache"
+        return resp
+
     @app.get("/")
     def index():
         return send_from_directory(static, "index.html")

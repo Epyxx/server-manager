@@ -185,7 +185,7 @@ def api_renew():
     title = "Renew certificates"
     if d.get("dry_run"):
         args.append("--dry-run")
-        title = "Zertifikats-Erneuerung (Testlauf)"
+        title = "Certificate renewal (test run)"
     name = d.get("name")
     if name:
         if not re.match(r"^[\w.\-]+$", name) or name not in [c["name"] for c in all_certs()]:

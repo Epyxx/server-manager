@@ -79,7 +79,7 @@
       "group": "system"
     },
     "certbot.timer": {
-      "label": "Certbot Erneuerung",
+      "label": "Certbot renewal",
       "group": "web",
       "timer": true
     }

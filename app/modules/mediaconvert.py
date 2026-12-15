@@ -234,7 +234,7 @@ def _finish(run_id, meta):
     store.kv_set("convert_history", hist[:25])
     store.kv_set("convert_active", None)
     _rec("info", f"Run finished: {st['state']}, {st.get('done', 0)} converted, {st.get('failed', 0)} failed, "
-                 f"{medialib_h(st.get('saved', 0) or 0)} gespart")
+                 f"{medialib_h(st.get('saved', 0) or 0)} saved")
     _cleanup()
 
 
@@ -387,7 +387,7 @@ def api_status():
 
 def checks():
     if RUN.get("state") == "running":
-        return [dict(id="media.convert", group="Media", name="Konvertierung", status="ok",
+        return [dict(id="media.convert", group="Media", name="Conversion", status="ok",
                      message=f"running: file {RUN.get('idx', 0)}/{RUN.get('total', 0)} ({(RUN.get('overall_frac') or 0) * 100:.0f} %)")]
     return []
 

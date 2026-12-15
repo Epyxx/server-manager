@@ -212,10 +212,10 @@ def classify(stats, verify=True, allow=(), blocked_nets=()):
     claim_check = {}
     for ip, s in stats.items():
         if _in(ip, own) or _in(ip, CF_NETS) or (admin and _in(ip, admin)):
-            skipped["eigene/Cloudflare/Admin"] += 1
+            skipped["own/Cloudflare/admin"] += 1
             continue
         if allow_nets and _in(ip, allow_nets):
-            skipped["Ausnahmeliste"] += 1
+            skipped["exempt list"] += 1
             continue
         if done_nets and _in(ip, done_nets):
             skipped["already banned"] += 1
@@ -438,7 +438,7 @@ def main(argv):
     if cmd == "remove":
         keep = [e for e in load_perm() if e["net"] != argv[2]]
         save_perm(keep)
-        print(rebuild().stderr or "entfernt")
+        print(rebuild().stderr or "removed")
         return 0
     perm = load_perm()
     stats = collect()

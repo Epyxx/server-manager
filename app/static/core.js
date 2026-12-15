@@ -14,7 +14,7 @@ async function api(url, opts = {}) {
   const r = await fetch(url, o);
   let j = null;
   try { j = await r.json(); } catch (e) {  }
-  if (r.status === 401 && !url.includes('/auth/')) { showLogin(); throw new Error('Sitzung abgelaufen'); }
+  if (r.status === 401 && !url.includes('/auth/')) { showLogin(); throw new Error('Session expired'); }
   if (!r.ok) throw new Error((j && (j.error || j.message || j.output)) || `HTTP ${r.status}`);
   return j;
 }
@@ -24,10 +24,10 @@ const del = (u, b) => api(u, { method: 'DELETE', body: b });
 
 const bytes = n => { if (n == null) return '–'; const u = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB']; let i = 0; n = +n; while (Math.abs(n) >= 1024 && i < 5) { n /= 1024; i++; } return (i ? n.toFixed(n >= 100 ? 0 : 1) : n.toFixed(0)) + ' ' + u[i]; };
 const rate = n => bytes(n) + '/s';
-const dt = ts => ts ? new Date(ts * 1000).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }) : '–';
-const dday = ts => ts ? new Date(ts * 1000).toLocaleDateString('en-GB') : '–';
+const dt = ts => ts ? new Date(ts * 1000).toLocaleString(LTAG, { dateStyle: 'short', timeStyle: 'short' }) : '–';
+const dday = ts => ts ? new Date(ts * 1000).toLocaleDateString(LTAG) : '–';
 const dur = s => { s = Math.floor(s); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (d ? d + 'd ' : '') + (d || h ? h + 'h ' : '') + m + 'm'; };
-const ago = ts => ts ? dur(Date.now() / 1000 - ts) + ' her' : '–';
+const ago = ts => ts ? t('{} ago').replace('{}', () => dur(Date.now() / 1000 - ts)) : '–';
 const pct = n => (n == null ? '–' : (+n).toFixed(n < 10 ? 1 : 0) + '%');
 const LBL = { ok: 'OK', warn: 'Warning', crit: 'Critical', info: 'Info', unknown: 'Unknown' };
 const dot = s => `<span class="dot ${esc(s)}"></span>`;
@@ -126,7 +126,7 @@ function buildNav() {
 function updateStatus(h) {
   S.health = h;
   const pill = $('#global-pill'); pill.className = 'pill ' + h.status;
-  pill.textContent = h.status === 'ok' ? '● Alles stabil' : h.status === 'warn' ? `● ${h.summary.warn} Warnung(en)` : `● ${h.summary.crit} kritisch`;
+  pill.textContent = h.status === 'ok' ? '● All stable' : h.status === 'warn' ? `● ${h.summary.warn} warning(s)` : `● ${h.summary.crit} critical`;
   PAGES.forEach(p => { const e = $('#nd-' + p.id); if (!e) return; const gs = (GROUP_OF[p.id] || []); const st = gs.length ? worst(h.groups.filter(g => gs.includes(g.name)).map(g => g.status)) : h.status; e.className = 'dot ' + (gs.length || p.id === 'dashboard' ? st : 'unknown'); });
 }
 async function pollHealth() { try { updateStatus((await api('/api/dashboard')).health); } catch (e) {  } }
@@ -135,7 +135,7 @@ async function route() {
   const p = PAGES.find(x => x.id === id) || PAGES[0];
   S.page = p; clearTimeout(S.timer);
   $$('#nav a').forEach(a => a.classList.toggle('active', a.dataset.page === p.id));
-  $('#page-title').textContent = p.title; document.title = p.title + ' - Server Manager';
+  $('#page-title').textContent = p.title; document.title = t(p.title) + ' - Server Manager';
   $('#sidebar').classList.remove('open');
   await renderPage(true);
 }
@@ -174,7 +174,7 @@ async function boot() {
 }
 async function startApp() {
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
-  $('#whoami').textContent = `${S.user.user} (${S.user.role === 'admin' ? 'Admin' : 'Leser'})`;
+  $('#whoami').textContent = `${S.user.user} (${S.user.role === 'admin' ? 'Admin' : 'Viewer'})`;
   $('#brand-host').textContent = location.hostname;
   try {
     const cfg = await api('/api/settings/'), hidden = cfg.hidden_pages || [];
@@ -205,11 +205,12 @@ async function smokeTest(opts = {}) {
   const check = async label => {
     cur = label;
     const v = $('#view'); const bad = [];
-    for (let i = 0; i < 100 && /^\s*Loading\.\.\.\s*$/.test(v.innerText); i++) await new Promise(r => setTimeout(r, 100));
+    const loading = () => [...new Set(['Loading...', t('Loading...')])].includes(v.innerText.trim());
+    for (let i = 0; i < 100 && loading(); i++) await new Promise(r => setTimeout(r, 100));
     const err = v.querySelector('.notice.crit');
-    if (err && /^Error:/.test(err.innerText.trim())) bad.push(err.innerText.trim().slice(0, 200));
+    if (err && ['Error:', t('Error:')].some(p => err.innerText.trim().startsWith(p))) bad.push(err.innerText.trim().slice(0, 200));
     if (v.innerText.trim().length < 20) bad.push('page is empty');
-    if (/^\s*Loading\.\.\.\s*$/.test(v.innerText)) bad.push('still loading after 10 s');
+    if (loading()) bad.push('still loading after 10 s');
     if (/undefined|\[object Object\]|NaN/.test(v.innerText)) bad.push('"undefined/[object Object]/NaN" in the text');
     report.push({ page: label, ok: !bad.length, problems: bad });
   };

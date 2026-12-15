@@ -44,17 +44,17 @@ def collect(force=False, max_age=20):
             checks += res
             if err:
                 errors[n] = err
-                checks.append(dict(id=f"{n}.provider", group="Manager", name=f"Modul {n}", status="unknown", message=err))
+                checks.append(dict(id=f"{n}.provider", group="Manager", name=f"Module {n}", status="unknown", message=err))
         except FutTimeout:
             errors[n] = "Timeout"
-            checks.append(dict(id=f"{n}.provider", group="Manager", name=f"Modul {n}", status="unknown",
+            checks.append(dict(id=f"{n}.provider", group="Manager", name=f"Module {n}", status="unknown",
                                message="Timeout"))
     muted = set(store.kv_get("muted", []))
     for c in checks:
         c["muted"] = c["id"] in muted
         if c["muted"] and c["status"] in ("crit", "warn", "unknown"):
             c["orig_status"], c["status"] = c["status"], "info"
-            c["message"] = "(stummgeschaltet) " + c["message"]
+            c["message"] = "(muted) " + c["message"]
     groups = {}
     for c in checks:
         groups.setdefault(c["group"], []).append(c)

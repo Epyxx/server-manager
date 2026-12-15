@@ -77,7 +77,7 @@ def can_remember(unit):
 
 def set_autostart(unit, mode):
     if mode not in AUTOSTART_MODES:
-        return False, "Unbekannter Modus"
+        return False, "Unknown mode"
     full = _full(unit)
     inst = f"svc-autostart@{full}.service"
     meta = CFG["services"].get(unit, {})
@@ -217,7 +217,7 @@ def checks():
             msg = "running" if s["active"] == "active" else "executed"
             st = "warn" if s["restarts"] > 3 else "ok"
             if st == "warn":
-                msg += f", {s['restarts']} Neustarts"
+                msg += f", {s['restarts']} restarts"
         elif s["active"] == "failed":
             st, msg = "crit", "failed"
         else:

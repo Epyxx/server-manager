@@ -49,7 +49,7 @@ def main():
             pw = sys.stdin.readline().rstrip("\r\n")
         else:
             pw = getpass.getpass("Password (at least 10 characters): ")
-            if pw != getpass.getpass("Wiederholen: "):
+            if pw != getpass.getpass("Repeat: "):
                 sys.exit("Passwords do not match")
         auth.set_user(name, pw, role)
         print(f"User {name} ({role}) saved.")
@@ -89,7 +89,7 @@ def main():
             pw = open(pf, encoding="utf-8").read().rstrip("\r\n")
         else:
             pw = getpass.getpass("Backup passphrase: ")
-            if cmd == "backup" and pw != getpass.getpass("Wiederholen: "):
+            if cmd == "backup" and pw != getpass.getpass("Repeat: "):
                 sys.exit("Passwords do not match")
         if not args:
             sys.exit("File name missing")
@@ -105,7 +105,7 @@ def main():
                 files = backup.restore(blob, pw, dry_run=True)
                 print(f"Contains {len(files)} files:\n  " + "\n  ".join(files[:40]))
                 if "--yes" not in sys.argv and input(f"Restore into {cfgmod.DATA_DIR}? Stop the service first. [yes/NO] ").strip().lower() != "yes":
-                    sys.exit("Abgebrochen.")
+                    sys.exit("Aborted.")
                 backup.restore(blob, pw)
                 print("Restored. Then run: systemctl start servermanager")
         except (backup.BackupError, FileExistsError, OSError) as e:

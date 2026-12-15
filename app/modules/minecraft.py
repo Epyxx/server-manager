@@ -180,7 +180,7 @@ def world_list():
                     path = os.path.join(root, ns, d)
                     if os.path.isdir(path):
                         dims.append(dict(name=DIM_LABEL.get(d) or (d[:1].upper() + d[1:]), folder=f"{ns}:{d}", size=_du(path), sub=True))
-        out.append(dict(name=w + (" (gesamt)" if dims else ""), size=sizes.get(w), sub=False))
+        out.append(dict(name=w + (" (total)" if dims else ""), size=sizes.get(w), sub=False))
         out.extend(dims)
     return out
 
@@ -312,10 +312,10 @@ def checks():
     res.append(dict(id="mc.proc", group="Minecraft", name="Server process", status="ok", message=f"running for {up // 3600} h"))
     pg = ping()
     if pg["online"]:
-        res.append(dict(id="mc.ping", group="Minecraft", name="Status-Ping", status="ok",
-                        message=f"{pg['players_online']}/{pg['players_max']} Spieler, {pg['latency_ms']} ms, {pg['version']}"))
+        res.append(dict(id="mc.ping", group="Minecraft", name="Status ping", status="ok",
+                        message=f"{pg['players_online']}/{pg['players_max']} players, {pg['latency_ms']} ms, {pg['version']}"))
     else:
-        res.append(dict(id="mc.ping", group="Minecraft", name="Status-Ping", status="warn" if up < 240 else "crit",
+        res.append(dict(id="mc.ping", group="Minecraft", name="Status ping", status="warn" if up < 240 else "crit",
                         message=("still starting... " if up < 240 else "Process is running but not answering: ") + pg["error"]))
     la = log_analysis()
     if "error" not in la:

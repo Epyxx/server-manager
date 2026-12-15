@@ -1,1 +1,2 @@
+i18nStart();
 boot();

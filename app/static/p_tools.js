@@ -10,7 +10,7 @@ registerPage({ id: 'logs', title: 'Logs', icon: '📜', order: 80, section: 'Too
     el.innerHTML = `<div class="card"><div class="toolbar">
       <select id="log-src" style="min-width:260px">${opts}</select>
       <select id="log-lines">${[100, 300, 1000, 3000].map(n => `<option ${n === logs.lines ? 'selected' : ''}>${n}</option>`).join('')}</select>
-      <input id="log-grep" placeholder="Suchen / filtern …" value="${esc(logs.grep)}" style="min-width:200px">
+      <input id="log-grep" placeholder="Search / filter …" value="${esc(logs.grep)}" style="min-width:200px">
       <select id="log-prio" title="Priority (journal only)"><option value="">all priorities</option><option value="err" ${logs.priority === 'err' ? 'selected' : ''}>errors only</option><option value="warning" ${logs.priority === 'warning' ? 'selected' : ''}>warning and above</option></select>
       <label class="inline"><input type="checkbox" id="log-follow" ${logs.follow ? 'checked' : ''}> live (5 s)</label>
       <button class="btn" id="log-go">Load</button><button class="btn ghost" id="log-dl">⬇ Download</button></div>
@@ -30,7 +30,7 @@ async function loadLog(keep) {
   try {
     const q = new URLSearchParams({ source: logs.source, lines: logs.lines, grep: logs.grep, priority: logs.priority });
     const r = await api('/api/logs/read?' + q);
-    out.innerHTML = logHtml(r.lines); $('#log-meta').textContent = `${r.label} · ${r.lines.length} Zeilen · ${new Date().toLocaleTimeString('en-GB')}`;
+    out.innerHTML = logHtml(r.lines); $('#log-meta').textContent = `${r.label} · ${r.lines.length} lines · ${new Date().toLocaleTimeString(LTAG)}`;
     const pre = $('pre', out); pre.style.maxHeight = '70vh'; if (atBottom) pre.scrollTop = pre.scrollHeight;
     out.dataset.raw = r.lines.join('\n');
   } catch (e) { out.innerHTML = `<div class="notice crit">${esc(e.message)}</div>`; }
@@ -39,7 +39,7 @@ function dlLog() { const b = new Blob([$('#log-out').dataset.raw || ''], { type:
 window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#/logs')) { logs.follow = false; clearTimeout(logTimer); } });
 
 const cfg = { sel: null, list: null, filter: '' };
-registerPage({ id: 'configs', title: 'Konfigurationen', icon: '🛠', order: 81, async render(el, first) {
+registerPage({ id: 'configs', title: 'Configs', icon: '🛠', order: 81, async render(el, first) {
   if (!isAdmin()) { el.innerHTML = '<div class="notice">Administrators only.</div>'; return; }
   if (!first && $('#cfg-edit')) return;
   cfg.list = (await api('/api/configs')).files;
@@ -64,12 +64,12 @@ async function openCfg(id) {
 }
 A['cfg-save'] = async () => {
   const c = cfg.cur, apply = $('#cfg-apply') ? $('#cfg-apply').checked : false;
-  if (!await confirmBox(`<b>${esc(c.label)}</b> save${apply ? ' and apply' : ''}? A backup is created automatically; if validation fails the change is rolled back.`, { ok: 'Save' })) return;
+  if (!await confirmBox(`${apply ? 'Save and apply' : 'Save'} <b>${esc(c.label)}</b>? A backup is created automatically; if validation fails the change is rolled back.`, { ok: 'Save' })) return;
   try { const r = await put('/api/configs/' + encodeURIComponent(c.id), { content: $('#cfg-text').value, apply, mtime: c.mtime }); showText('Saved',  r.message, false); openCfg(c.id); }
   catch (e) { showText('Not saved',  e.message, false); }
 };
 
-registerPage({ id: 'audit', title: 'Protokoll & Jobs', icon: '🧾', order: 82, auto: 30, async render(el) {
+registerPage({ id: 'audit', title: 'Logs & jobs', icon: '🧾', order: 82, auto: 30, async render(el) {
   if (!isAdmin()) { el.innerHTML = '<div class="notice">Administrators only.</div>'; return; }
   const [a, j, e] = await Promise.all([api('/api/dashboard/audit?limit=150'), api('/api/jobs'), api('/api/dashboard/events?limit=60')]);
   el.innerHTML = `<div class="grid g2"><div class="card"><h3>Background jobs</h3>${table([{ h: 'Job', f: x => esc(x.title) }, { h: 'Status', f: x => badge(x.state === 'done' ? 'ok' : x.state === 'running' ? 'info' : 'crit', x.state) }, { h: 'Start', f: x => dt(x.started) }, { h: '', f: x => btn('job-view', 'Output',  { id: x.id, t: x.title }) }], j.jobs, { empty: 'No jobs started yet' })}</div>

@@ -8,7 +8,7 @@ FEATURES = {
     "firewall": ("Firewall (iptables, nftables or ufw)", ["firewall"]),
     "fail2ban": ("Fail2ban", ["fail2ban"]),
     "minecraft": ("Minecraft server", ["minecraft"]),
-    "media": ("Medien (Jellyfin, jDownloader, Bibliothek, Konvertierung)", ["media"]),
+    "media": ("Media (Jellyfin, jDownloader, library, conversion)", ["media"]),
 }
 PROVIDER_FEATURE = {"apache": "apache", "nginx": "nginx", "certs": "apache", "mail": "mail", "docker": "docker", "firewall": "firewall",
                     "minecraft": "minecraft", "media": "media", "mediaconvert": "media"}

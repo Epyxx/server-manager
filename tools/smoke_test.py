@@ -49,7 +49,7 @@ def main():
                     except Exception:                       # noqa: BLE001
                         body_ok = False
             except Exception as e:                          # noqa: BLE001
-                bad.append((url, f"Ausnahme {type(e).__name__}: {e}"[:160]))
+                bad.append((url, f"Exception {type(e).__name__}: {e}"[:160]))
                 continue
             dt = time.time() - t0
             if code >= 500:
@@ -62,7 +62,7 @@ def main():
     for u, m in bad:
         print("  ERROR", u, m)
     for u, s in slow:
-        print("  LANGSAM", u, f"{s} s")
+        print("  SLOW", u, f"{s} s")
     return 1 if bad else 0
 
 

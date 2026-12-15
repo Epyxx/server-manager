@@ -160,7 +160,7 @@ class Utils(unittest.TestCase):
 
     def test_screen_command_validation(self):
         from app.modules import screenutil
-        self.assertTrue(screenutil.valid_command("say hallo"))
+        self.assertTrue(screenutil.valid_command("say hello"))
         self.assertFalse(screenutil.valid_command("say a\nstop"))
         self.assertFalse(screenutil.valid_command("say \\015stop"))
 
@@ -361,7 +361,7 @@ class Updates(unittest.TestCase):
                 minecraft.world_sizes.clear()
                 rows = minecraft.world_list()
                 names = [(r["name"], r["sub"]) for r in rows]
-                self.assertIn(("world (gesamt)", False), names)
+                self.assertIn(("world (total)", False), names)
                 self.assertIn(("Farmwelt", True), names)
                 self.assertIn(("Nether", True), names)
                 self.assertIn(("alt", False), names)
@@ -416,11 +416,11 @@ class McUpgrade(unittest.TestCase):
         self.assertFalse(m.WORLD_RE.match("a/b"))
         with tempfile.TemporaryDirectory() as d:
             f = os.path.join(d, "server.properties")
-            open(f, "w", encoding="utf-8").write("a=1\nmotd=§5Willkommen§r\\n§7§oVersion 1.21.8 - Powered by Example\nview-distance=10\nnote=1.21.8\n")
+            open(f, "w", encoding="utf-8").write("a=1\nmotd=§5Welcome§r\\n§7§oVersion 1.21.8 - Powered by Example\nview-distance=10\nnote=1.21.8\n")
             ok, msg = m.update_motd(f, "1.21.8", "1.21.11")
             txt = open(f, encoding="utf-8").read()
             self.assertTrue(ok)
-            self.assertIn("motd=§5Willkommen§r\\n§7§oVersion 1.21.11 - Powered by Example\n", txt)
+            self.assertIn("motd=§5Welcome§r\\n§7§oVersion 1.21.11 - Powered by Example\n", txt)
             self.assertIn("note=1.21.8", txt)
             os.chmod(f, 0o664)
             m.update_motd(f, "1.21.11", "1.21.12")
@@ -519,7 +519,7 @@ class WebLogsTest(unittest.TestCase):
             f.write("\n".join(lines) + "\n")
 
     def test_access_parse_counts_and_hides_internal(self):
-        r = self.w.parse_access([self.A1, self.A2, self.A3, self.PROBE, "kaputte zeile"])
+        r = self.w.parse_access([self.A1, self.A2, self.A3, self.PROBE, "broken line"])
         self.assertEqual(r["internal"], 1)
         self.assertEqual(sum(d["n"] for d in r["hours"].values()), 3)
         tot = {k: sum(d[k] for d in r["hours"].values()) for k in ("s2", "s4", "s5", "b")}
@@ -528,7 +528,7 @@ class WebLogsTest(unittest.TestCase):
         self.assertEqual(h["n"], 2)
         self.assertEqual(h["paths"]["/card/1"], 1)
         self.assertEqual(h["p404"]["/.env"], 1)
-        self.assertEqual(h["ua"]["Skript/Tool"], 1)
+        self.assertEqual(h["ua"]["Script/tool"], 1)
         self.assertEqual(r["hours"][1797267600]["ua"]["Bot/Crawler"], 1)
 
     def test_duration_histogram_percentiles_and_old_lines(self):
@@ -551,12 +551,12 @@ class WebLogsTest(unittest.TestCase):
         from app import geoip
         self.assertEqual(geoip.flag("de"), "\U0001F1E9\U0001F1EA")
         self.assertEqual((geoip.flag(""), geoip.flag("X"), geoip.flag("D1")), ("", "", ""))
-        fake = {"1.1.1.1": ("AU", "Australien"), "2.2.2.2": ("DE", "Deutschland"), "3.3.3.3": ("DE", "Deutschland")}
+        fake = {"1.1.1.1": ("AU", "Australia"), "2.2.2.2": ("DE", "Germany"), "3.3.3.3": ("DE", "Germany")}
         with unittest.mock.patch.object(self.w.geoip, "country", side_effect=lambda ip: fake.get(ip)):
             rows, unknown = self.w._countries(collections.Counter({"1.1.1.1": 5, "2.2.2.2": 3, "3.3.3.3": 4, "10.0.0.1": 2}))
-            self.assertEqual(rows, [["DE", "Deutschland", 7, 2], ["AU", "Australien", 5, 1]])
+            self.assertEqual(rows, [["DE", "Germany", 7, 2], ["AU", "Australia", 5, 1]])
             self.assertEqual(unknown, 2)
-            self.assertEqual(self.w._tops_geo(collections.Counter({"1.1.1.1": 5, "10.0.0.1": 2})), [["1.1.1.1", 5, "AU", "Australien"], ["10.0.0.1", 2, "", ""]])
+            self.assertEqual(self.w._tops_geo(collections.Counter({"1.1.1.1": 5, "10.0.0.1": 2})), [["1.1.1.1", 5, "AU", "Australia"], ["10.0.0.1", 2, "", ""]])
 
     def test_geo_lookup_without_database_returns_none(self):
         from app import geoip
@@ -577,7 +577,7 @@ class WebLogsTest(unittest.TestCase):
         self.assertEqual((d["n"], d["s4"], d["meth"]["?"]), (1, 1, 1))
 
     def test_error_parse_levels_and_normalization(self):
-        r = self.w.parse_error([self.E1, self.E2, "Muell"])
+        r = self.w.parse_error([self.E1, self.E2, "Garbage"])
         d = next(iter(r["hours"].values()))
         self.assertEqual((d["n"], d["error"], d["warn"]), (2, 1, 1))
         self.assertEqual(d["ips"]["198.51.100.77"], 1)
@@ -675,12 +675,12 @@ class ProcessOverviewTest(unittest.TestCase):
         orig = self.s._cgroup_path
         self.s._cgroup_path = lambda pid: path
         self.addCleanup(lambda: setattr(self.s, "_cgroup_path", orig))
-        return self.s._origin(1, {"a" * 64: "mein-container"}, False)
+        return self.s._origin(1, {"a" * 64: "my-container"}, False)
 
     def test_origin_docker_service_session(self):
-        self.assertEqual(self._cg("/system.slice/docker-" + "a" * 64 + ".scope"), ("docker", "mein-container"))
+        self.assertEqual(self._cg("/system.slice/docker-" + "a" * 64 + ".scope"), ("docker", "my-container"))
         self.assertEqual(self._cg("/system.slice/jellyfin.service"), ("service", "jellyfin.service"))
-        self.assertEqual(self._cg("/user.slice/user-1001.slice/session-2.scope"), ("session", "Sitzung (UID 1001)"))
+        self.assertEqual(self._cg("/user.slice/user-1001.slice/session-2.scope"), ("session", "Session (UID 1001)"))
         self.assertEqual(self._cg("/init.scope"), ("system", "systemd / init"))
 
     def test_kernel_thread(self):
@@ -947,20 +947,20 @@ class ScanBlockScheduleTest(unittest.TestCase):
         self.assertTrue(self.m.scan_due(dict(cfg, auto_days=1, last_auto="2026-12-13"), at("2026-12-14", 5)))
 
     def test_notify_only_new_candidates_once(self):
-        cands = [dict(net="203.0.113.5", ips=1, n=40, kind="pfad", why="/.env"), dict(net="198.51.100.0/24", ips=3, n=9, kind="ua", why="Scanner")]
+        cands = [dict(net="203.0.113.5", ips=1, n=40, kind="path", why="/.env"), dict(net="198.51.100.0/24", ips=3, n=9, kind="ua", why="Scanner")]
         self.assertTrue(self.m.notify_scan(dict(candidates=cands)))
         subj, body = self.sent[0]
         self.assertIn("2 new candidates", subj)
         self.assertIn("203.0.113.5", body)
         self.assertLess(body.index("203.0.113.5"), body.index("198.51.100.0/24"))
         self.assertFalse(self.m.notify_scan(dict(candidates=cands)))
-        self.assertTrue(self.m.notify_scan(dict(candidates=cands + [dict(net="192.0.2.9", ips=1, n=5, kind="pfad", why="x")])))
+        self.assertTrue(self.m.notify_scan(dict(candidates=cands + [dict(net="192.0.2.9", ips=1, n=5, kind="path", why="x")])))
         self.assertIn("1 new candidates", self.sent[1][0])
         self.assertTrue(self.m.notify_scan(dict(candidates=[]), applied=(2, 5)))
         self.assertIn("banned automatically", self.sent[2][0])
 
     def test_notify_respects_failure_and_switch(self):
-        cands = [dict(net="203.0.113.5", ips=1, n=4, kind="pfad", why="x")]
+        cands = [dict(net="203.0.113.5", ips=1, n=4, kind="path", why="x")]
         self.ok = False
         self.assertFalse(self.m.notify_scan(dict(candidates=cands)))
         self.assertEqual(self.core.load_cfg()["notified"], [])
@@ -1020,7 +1020,7 @@ class StaticAssetsTest(unittest.TestCase):
         html = open(os.path.join(self.ROOT, "index.html")).read()
         for f in os.listdir(self.ROOT):
             if f.endswith(".js"):
-                self.assertEqual(html.count(f'/static/{f}"'), 1, f"{f} muss genau einmal in index.html eingebunden sein")
+                self.assertEqual(html.count(f'/static/{f}"'), 1, f"{f} must be included exactly once in index.html")
 
 
 class DockerNotifyTest(unittest.TestCase):
@@ -1057,7 +1057,7 @@ class DockerNotifyTest(unittest.TestCase):
         self.assertTrue(self.u.notify_docker(self.img(guard=g)))
         subj, body = self.sent[0]
         self.assertIn("(major version)", subj)
-        self.assertIn("Node 25.4.0 → 26.15.0 (HAUPTVERSION)", body)
+        self.assertIn("Node 25.4.0 → 26.15.0 (MAJOR VERSION)", body)
         self.assertIn("a, b", body)
         self.assertFalse(self.u.notify_docker(self.img(guard=g)))
         self.assertEqual(len(self.sent), 1)
@@ -1086,8 +1086,8 @@ class DockerNotifyTest(unittest.TestCase):
         try:
             with unittest.mock.patch.dict(self.h.CFG["alerts"], {"enabled": True, "email_to": "x@example.org", "webhook_url": "", "email_from": "m@example.org"}), \
                  unittest.mock.patch.object(self.h, "run", return_value=unittest.mock.Mock(ok=True, text="")) as r:
-                self.assertTrue(self.h.send_notification("Betreff", "Text"))
-                self.assertIn("Subject: Betreff", r.call_args.kwargs["input"])
+                self.assertTrue(self.h.send_notification("Test subject", "Text"))
+                self.assertIn("Subject: Test subject", r.call_args.kwargs["input"])
             with unittest.mock.patch.dict(self.h.CFG["alerts"], {"enabled": True, "email_to": "x@example.org"}), \
                  unittest.mock.patch.object(self.h, "run", return_value=unittest.mock.Mock(ok=False, text="fail")):
                 self.assertFalse(self.h.send_notification("B", "T"))
@@ -1367,7 +1367,7 @@ class ScanBlockApiTest(unittest.TestCase):
         blocked, _ = self.core.classify(stats, False)
         self.assertIn("203.0.113.5", blocked)
         blocked, sk = self.core.classify(stats, False, allow=[{"net": "203.0.113.0/24"}])
-        self.assertEqual((blocked, sk["Ausnahmeliste"]), ({}, 1))
+        self.assertEqual((blocked, sk["exempt list"]), ({}, 1))
         blocked, sk = self.core.classify(stats, False, blocked_nets=[{"net": "203.0.113.5"}])
         self.assertEqual((blocked, sk["already banned"]), ({}, 1))
 
@@ -1522,16 +1522,16 @@ class DockerRecreateTest(unittest.TestCase):
     def _fixture(self):
         cid = "a" * 64
         ci = dict(Id=cid, Name="/redis", Image="sha256:old", State=dict(Running=True),
-                  Config=dict(Image="redis", Hostname=cid[:12], Env=["PATH=/bin", "REDIS_VERSION=7", "MEIN=wert", "ALT_DEFAULT=1"],
+                  Config=dict(Image="redis", Hostname=cid[:12], Env=["PATH=/bin", "REDIS_VERSION=7", "MINE=value", "ALT_DEFAULT=1"],
                               Entrypoint=["docker-entrypoint.sh"], Cmd=["sh", "-c", "redis-server /x.conf"], User="",
-                              Labels={"img.label": "alt", "eigen": "1"}, Healthcheck=None, Volumes={"/data": {}}),
+                              Labels={"img.label": "alt", "own": "1"}, Healthcheck=None, Volumes={"/data": {}}),
                   HostConfig=dict(NetworkMode="mynet", Binds=["/root/redis:/usr/local/etc/redis", "redis:/data"],
                                   PortBindings={"6379/tcp": [{"HostIp": "127.0.0.1", "HostPort": "6379"}]},
                                   RestartPolicy=dict(Name="always"), Mounts=None),
                   Mounts=[dict(Type="volume", Name="b" * 64, Destination="/anon", RW=True),
                           dict(Type="volume", Name="redis", Destination="/data", RW=True)],
                   NetworkSettings=dict(Networks={"mynet": dict(Aliases=["cache", cid[:12]], IPAMConfig=None),
-                                                 "other": dict(Aliases=["zweit"], IPAMConfig=dict(IPv4Address="10.1.0.5"))}))
+                                                 "other": dict(Aliases=["second"], IPAMConfig=dict(IPv4Address="10.1.0.5"))}))
         img = dict(Config=dict(Env=["PATH=/bin", "REDIS_VERSION=7", "ALT_DEFAULT=1"], Entrypoint=["docker-entrypoint.sh"], Cmd=["redis-server"],
                                Labels={"img.label": "alt"}))
         return ci, img
@@ -1540,10 +1540,10 @@ class DockerRecreateTest(unittest.TestCase):
         t = self._tool()
         ci, img = self._fixture()
         body, primary, extra = t.build_create(ci, img, "redis")
-        self.assertEqual(body["Env"], ["MEIN=wert"])
+        self.assertEqual(body["Env"], ["MINE=value"])
         self.assertNotIn("Entrypoint", body)
         self.assertEqual(body["Cmd"], ["sh", "-c", "redis-server /x.conf"])
-        self.assertEqual(body["Labels"], {"eigen": "1"})
+        self.assertEqual(body["Labels"], {"own": "1"})
         self.assertNotIn("Hostname", body)
         self.assertNotIn("Volumes", body)
 
@@ -1662,7 +1662,7 @@ class DockerRemapBindTest(unittest.TestCase):
         t.remap_binds(body, ["app_data=/srv/docker/app/data"])
         self.assertEqual(body["HostConfig"]["Binds"], ["/srv/docker/app/data:/app", "/etc/x:/x:ro", "app_data2:/y"])
         with self.assertRaises(SystemExit):
-            t.remap_binds(body, ["gibtsnicht=/x"])
+            t.remap_binds(body, ["missing=/x"])
 
 
 class DockerEnvFileTest(unittest.TestCase):
@@ -1673,7 +1673,7 @@ class DockerEnvFileTest(unittest.TestCase):
         t = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(t)
         with tempfile.NamedTemporaryFile("w", suffix=".env", delete=False) as f:
-            f.write('# Kommentar\n\nDISCORD_TOKEN="abc.def"\nLOG=1\n')
+            f.write('# Comment\n\nDISCORD_TOKEN="abc.def"\nLOG=1\n')
         body = dict(Env=["PATH=/bin", "LOG=0"])
         names = t.add_env_file(body, f.name)
         os.unlink(f.name)
@@ -1783,19 +1783,19 @@ class SettingsApiTest(unittest.TestCase):
         self.cfgmod.refresh()
 
     def test_secret_roundtrip_never_leaks(self):
-        r = self.c.post("/api/settings/secret", json=dict(name="jellyfin_api_key", value="geheim-wert-123"), headers=self.H)
+        r = self.c.post("/api/settings/secret", json=dict(name="jellyfin_api_key", value="secret-value-123"), headers=self.H)
         self.assertEqual(r.status_code, 200)
-        self.assertNotIn(b"geheim-wert-123", r.data)
+        self.assertNotIn(b"secret-value-123", r.data)
         self.assertEqual(oct(os.stat(self.secrets.PATH).st_mode & 0o777), "0o600")
         o = self.c.get("/api/settings/")
-        self.assertNotIn(b"geheim-wert-123", o.data)
+        self.assertNotIn(b"secret-value-123", o.data)
         st = {s["name"]: s["set"] for s in o.get_json()["secrets"]}
         self.assertTrue(st["jellyfin_api_key"])
         self.assertFalse(st["cloudflare_token"])
         for call in self.audit.call_args_list:
-            self.assertNotIn("geheim-wert-123", repr(call))
-        self.assertNotIn("geheim-wert-123", open(self.cfgmod.CONFIG_PATH).read() if os.path.exists(self.cfgmod.CONFIG_PATH) else "")
-        self.assertEqual(self.secrets.get("jellyfin_api_key"), "geheim-wert-123")
+            self.assertNotIn("secret-value-123", repr(call))
+        self.assertNotIn("secret-value-123", open(self.cfgmod.CONFIG_PATH).read() if os.path.exists(self.cfgmod.CONFIG_PATH) else "")
+        self.assertEqual(self.secrets.get("jellyfin_api_key"), "secret-value-123")
         self.c.post("/api/settings/secret", json=dict(name="jellyfin_api_key", delete=True), headers=self.H)
         self.assertEqual(self.secrets.get("jellyfin_api_key"), "")
 
@@ -1813,16 +1813,16 @@ class SettingsApiTest(unittest.TestCase):
 
     def test_save_config_validates_and_applies(self):
         post = lambda v: self.c.post("/api/settings/config", json=dict(values=v), headers=self.H)
-        self.assertEqual(post({"paths.media": "relativ/pfad"}).status_code, 400)
+        self.assertEqual(post({"paths.media": "relative/path"}).status_code, 400)
         self.assertEqual(post({"paths.media": "/srv/../etc"}).status_code, 400)
         self.assertEqual(post({"unknown.key": "x"}).status_code, 400)
         self.assertEqual(post({"minecraft.port": "abc"}).status_code, 400)
-        self.assertEqual(post({"public_iface": "gibtsnicht0"}).status_code, 400)
-        r = post({"paths.media": "/srv/medien", "minecraft.port": "25570", "alerts.enabled": True, "media_dirs": "Filme\n\nSerien\n"})
+        self.assertEqual(post({"public_iface": "missing0"}).status_code, 400)
+        r = post({"paths.media": "/srv/media", "minecraft.port": "25570", "alerts.enabled": True, "media_dirs": "Movies\n\nSeries\n"})
         self.assertEqual(r.status_code, 200, r.data)
-        self.assertEqual(self.cfgmod.CFG["paths"]["media"], "/srv/medien")
+        self.assertEqual(self.cfgmod.CFG["paths"]["media"], "/srv/media")
         self.assertEqual(self.cfgmod.CFG["minecraft"]["port"], 25570)
-        self.assertEqual(self.cfgmod.CFG["media_dirs"], ["Filme", "Serien"])
+        self.assertEqual(self.cfgmod.CFG["media_dirs"], ["Movies", "Series"])
         self.assertEqual(oct(os.stat(self.cfgmod.CONFIG_PATH).st_mode & 0o777), "0o600")
         self.assertEqual(self.cfgmod.CFG["paths"]["apache_log_dir"], self.cfgmod.DEFAULTS["paths"]["apache_log_dir"])
         self.assertEqual(self.cfgmod.STATUS["unknown"], [])
@@ -1904,9 +1904,9 @@ class DetectTest(unittest.TestCase):
 
     def test_merge_keeps_manual_values_unless_forced(self):
         res = dict(config={"paths": {"media": "/srv/media", "jdownloader": "/opt/jd"}, "features": {"docker": False}}, at=123)
-        existing = {"paths": {"media": "/mnt/eigene"}}
+        existing = {"paths": {"media": "/mnt/own"}}
         data, changed = self.d.merge_result(existing, res)
-        self.assertEqual(data["paths"]["media"], "/mnt/eigene")
+        self.assertEqual(data["paths"]["media"], "/mnt/own")
         self.assertEqual(data["paths"]["jdownloader"], "/opt/jd")
         self.assertEqual(data["setup"]["detected_at"], 123)
         self.assertIn("paths.jdownloader", changed)
@@ -1992,7 +1992,7 @@ class PluginTest(unittest.TestCase):
         self.assertTrue(self.p.provides("thing"))
         self.assertEqual(self.p.log_sources()[0]["id"], "demo:x")
         self.assertEqual(self.p.read_log("demo", "a", 10, None), (["zeile"], "demo:a"))
-        self.assertIsNone(self.p.read_log("andere", "a", 10, None))
+        self.assertIsNone(self.p.read_log("other", "a", 10, None))
         self.assertIn("registerPage({id:'demo'})", self.p.scripts_js())
         app = __import__("app").create_app()
         with app.test_client() as c:
@@ -2149,7 +2149,7 @@ NGINX_CONF = """
 # Beispiel
 server {
     listen 80;
-    server_name example.org www.example.org;   # Kommentar
+    server_name example.org www.example.org;   # Comment
     return 301 https://example.org$request_uri;
 }
 server {
@@ -2242,7 +2242,7 @@ class BackupTest(unittest.TestCase):
         os.makedirs(self.src + "/geoip")
         open(self.src + "/config.json", "w").write('{"a": 1}')
         open(self.src + "/secrets.json", "w").write('{"jellyfin_api_key": "geheim"}')
-        open(self.src + "/geoip/db.mmdb", "w").write("gross")
+        open(self.src + "/geoip/db.mmdb", "w").write("large")
         open(self.src + "/weblogs-cache.pkl", "w").write("cache")
         open(self.src + "/plugins/p/plugin.json", "w").write("{}")
         os.chmod(self.src + "/plugins/p/plugin.json", 0o644)
@@ -2262,13 +2262,13 @@ class BackupTest(unittest.TestCase):
         blob = self.b.create("a-good-passphrase", self.src)
         dst = __import__("tempfile").mkdtemp()
         with self.assertRaises(self.b.BackupError):
-            self.b.restore(blob, "falsches-passwort-x", dst)
+            self.b.restore(blob, "wrong-passphrase-x", dst)
         bad = bytearray(blob)
         bad[-5] ^= 1
         with self.assertRaises(self.b.BackupError):
             self.b.restore(bytes(bad), "a-good-passphrase", dst)
         with self.assertRaises(self.b.BackupError):
-            self.b.create("kurz", self.src)
+            self.b.create("short", self.src)
         with self.assertRaises(self.b.BackupError):
             self.b.restore(b"not a backup", "a-good-passphrase", dst)
         self.assertEqual(os.listdir(dst), [])
@@ -2320,7 +2320,7 @@ class SettingsExtraTest(unittest.TestCase):
             self.assertEqual(sorted(r.get_json()["taken"]), ["cloudflare_account_id", "cloudflare_token"])
         self.assertEqual(self.secrets.get("cloudflare_token"), "TOKEN-GEHEIM-999")
         self.assertEqual(oct(os.stat(self.secrets.PATH).st_mode & 0o777), "0o600")
-        with unittest.mock.patch.object(cloudflare, "ACTION_DIR", self.tmp + "/nichts/"):
+        with unittest.mock.patch.object(cloudflare, "ACTION_DIR", self.tmp + "/nothing/"):
             self.assertEqual(self.c.post("/api/settings/adopt-cloudflare", headers=self.H).status_code, 404)
 
     def test_backup_download_via_api(self):
@@ -2330,15 +2330,15 @@ class SettingsExtraTest(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertIn("attachment", r.headers["Content-Disposition"])
         self.assertTrue(r.data.startswith(b"SMBK1\n"))
-        self.assertEqual(self.c.post("/api/settings/backup", headers=self.H, json=dict(passphrase="kurz")).status_code, 400)
+        self.assertEqual(self.c.post("/api/settings/backup", headers=self.H, json=dict(passphrase="short")).status_code, 400)
         self.login("v")
         self.assertEqual(self.c.post("/api/settings/backup", headers=self.H, json=dict(passphrase="a-good-passphrase")).status_code, 403)
 
     def test_version_info_and_update_states(self):
         from app import version
         self.assertEqual(version.repo.__name__, "repo")
-        with unittest.mock.patch.object(version, "_git", side_effect=lambda *a: "git@github-x:Besitzer/mein-repo.git" if a[0] == "remote" else ""):
-            self.assertEqual(version.repo(), ("Besitzer", "mein-repo"))
+        with unittest.mock.patch.object(version, "_git", side_effect=lambda *a: "git@github-x:Owner/my-repo.git" if a[0] == "remote" else ""):
+            self.assertEqual(version.repo(), ("Owner", "my-repo"))
         with unittest.mock.patch.dict(CFG["selfupdate"], {"repo": "a-b/c.d"}):
             self.assertEqual(version.repo(), ("a-b", "c.d"))
         loc = dict(sha="a" * 40, short="aaaaaaa", date="2026-12-14", dirty=False, git=True, version="aaaaaaa")
@@ -2367,3 +2367,48 @@ class FeatureDefaultsTest(unittest.TestCase):
         with unittest.mock.patch.dict(CFG, {"features": {"nginx": True}}):
             self.assertTrue(features.enabled("nginx"))
 
+
+
+class I18nTest(unittest.TestCase):
+    ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app", "static")
+
+    def _node(self, code):
+        import shutil
+        import subprocess
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node not installed")
+        pre = ("global.window={};global.localStorage={getItem(){return null}};"
+               "global.document={querySelectorAll:()=>[],documentElement:{},title:''};"
+               "global.navigator={languages:['en']};")
+        src = open(os.path.join(self.ROOT, "i18n.js"), encoding="utf-8").read()
+        for f in sorted(os.listdir(os.path.join(self.ROOT, "locales"))):
+            src += "\n" + open(os.path.join(self.ROOT, "locales", f), encoding="utf-8").read()
+        src += "\nLANG='de';I18N_ON=true;i18n.compile(LOCALES.de.dict);\n" + code
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "t.js")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(pre + "eval(require('fs').readFileSync(0, 'utf8'));")
+            r = subprocess.run([node, path], input=src, capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr[:400])
+        return r.stdout.strip()
+
+    def test_exact_pattern_and_fragment_lookup(self):
+        out = self._node("console.log(JSON.stringify([t('Sign in'), t('Show 4 more'), "
+                         "t('Delete the alias <b>x</b>?'), t('Disk 45% used')]))")
+        self.assertEqual(json.loads(out), ["Anmelden", "4 weitere anzeigen", "Alias <b>x</b> löschen?", "Festplatte 45% belegt"])
+
+    def test_unknown_text_stays_unchanged(self):
+        self.assertEqual(self._node("console.log(t('Zzzz qqqq wwww'))"), "Zzzz qqqq wwww")
+
+    def test_locales_endpoint_serves_every_locale_file(self):
+        from app import create_app
+        c = create_app().test_client()
+        r = c.get("/locales.js")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn(b"registerLocale('de'", r.data)
+
+    def test_index_loads_i18n_before_core(self):
+        html = open(os.path.join(self.ROOT, "index.html")).read()
+        self.assertLess(html.index("/static/i18n.js"), html.index("/locales.js"))
+        self.assertLess(html.index("/locales.js"), html.index("/static/core.js"))

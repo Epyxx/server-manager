@@ -238,7 +238,7 @@ def _count_timeouts(results, now=None):
 
 def site_state(s, p):
     if not s["enabled"]:
-        return "info", "deaktiviert"
+        return "info", "disabled"
     if not p:
         return "unknown", "not checked"
     if p["error"]:
@@ -499,7 +499,7 @@ def write_text_new(path, content):
 def checks():
     res = []
     ct = configtest()
-    res.append(dict(id="apache.config", group="Apache", name="Konfigurationstest", status="ok" if ct["ok"] else "crit",
+    res.append(dict(id="apache.config", group="Apache", name="Config test", status="ok" if ct["ok"] else "crit",
                     message="Syntax OK" if ct["ok"] else ct["output"][:200]))
     pr = probe_all()
     bad = 0

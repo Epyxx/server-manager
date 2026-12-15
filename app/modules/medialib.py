@@ -189,7 +189,7 @@ def start_scan(full=False):
     with _lock:
         if STATE["running"]:
             return False
-        STATE.update(running=True, cancel=False, started=time.time(), finished=None, mode="voll" if full else "inkrementell")
+        STATE.update(running=True, cancel=False, started=time.time(), finished=None, mode="full" if full else "incremental")
 
     def run():
         try:
@@ -320,7 +320,7 @@ def api_scan_status():
 def api_scan_start():
     full = bool((request.get_json(silent=True) or {}).get("full"))
     ok = start_scan(full)
-    auth.audit("medialib.scan", "voll" if full else "inkrementell", ok)
+    auth.audit("medialib.scan", "full" if full else "incremental", ok)
     return jsonify(started=ok, status=_scan_status())
 
 

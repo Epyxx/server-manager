@@ -159,7 +159,7 @@ def detect():
                 if os.path.exists(c):
                     paths[key] = c
                     break
-        note("Mail", "Postfix found" + (", Dovecot-Benutzerdatei: " + paths["dovecot_users"] if "dovecot_users" in paths else ""))
+        note("Mail", "Postfix found" + (", Dovecot user file: " + paths["dovecot_users"] if "dovecot_users" in paths else ""))
     else:
         note("Mail", "No Postfix found, mail page hidden", "info")
 
@@ -176,7 +176,7 @@ def detect():
             paths["rules_v4"] = "/etc/iptables/rules.v4"
         what = "ufw" if ufw else "iptables" if _have("iptables") else "nftables"
         extra = "" if what != "iptables" or "rules_v4" in paths else " (no persistent rules file /etc/iptables/rules.v4, iptables-persistent is recommended)"
-        note("Firewall", what + " gefunden" + extra, "ok" if not extra else "warn")
+        note("Firewall", what + " found" + extra, "ok" if not extra else "warn")
     else:
         note("Firewall", "No iptables, nftables or ufw found, firewall page hidden", "info")
 
@@ -240,7 +240,7 @@ def detect():
     media = _first_dir(MEDIA_CANDIDATES)
     if media:
         paths["media"] = media
-        note("Media", f"Medienordner: {media}")
+        note("Media", f"Media folder: {media}")
     feats["media"] = bool(jf or jd or media)
     if not feats["media"]:
         note("Media", "No Jellyfin, jDownloader or media folder found, media page hidden", "info")

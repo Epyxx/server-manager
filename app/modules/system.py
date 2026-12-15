@@ -224,7 +224,7 @@ def _origin(pid, names, is_kernel):
         return "docker", names.get(m.group(1), m.group(1)[:12])
     um = re.search(r"user-(\d+)\.slice", path)
     if um:
-        return "session", f"Sitzung (UID {um.group(1)})"
+        return "session", f"Session (UID {um.group(1)})"
     m = _UNIT_RE.search(path)
     if m:
         return "service", m.group(1)
@@ -432,7 +432,7 @@ def checks():
     msg = f"Load {load1:.2f} on {cores} cores"
     psi = cpu_pressure()
     if st != "ok" and psi is not None:
-        msg += f" · CPU-Druck {psi:.0f} %"
+        msg += f" · CPU pressure {psi:.0f} %"
         if psi < t.get("cpu_pressure_warn", 25):
             st = "ok"
             msg += " (load comes from low-priority background processes, other services do not wait)"
@@ -440,7 +440,7 @@ def checks():
             st = "warn"
     res.append(dict(id="sys.load", group="System", name="CPU-Last", status=st, message=msg, value=load1))
     cs = config.STATUS
-    res.append(dict(id="sys.config", group="Manager", name="Konfiguration (config.json)",
+    res.append(dict(id="sys.config", group="Manager", name="Configuration (config.json)",
                     status="warn" if cs["error"] or cs["restart_needed"] or cs.get("unknown") else "ok",
                     message=(f"config.json invalid, keeping previous values: {cs['error']}" if cs["error"] else
                              "Unknown setting(s) in config.json (no effect, typo or wrong nesting?): " +
@@ -448,7 +448,7 @@ def checks():
                              f"Change to {', '.join(cs['restart_needed'])} only takes effect after a restart" if cs["restart_needed"] else
                              "loaded " + time.strftime("%H:%M:%S", time.localtime(cs["loaded"] or time.time())) + ", changes are picked up automatically")))
     vm = psutil.virtual_memory()
-    res.append(dict(id="sys.mem", group="System", name="Arbeitsspeicher",
+    res.append(dict(id="sys.mem", group="System", name="Memory",
                     status=level(vm.percent, t["mem_warn"], t["mem_crit"]),
                     message=f"{vm.percent:.0f}% used ({human_bytes(vm.total - vm.available)} of {human_bytes(vm.total)})"))
     sw = psutil.swap_memory()
@@ -469,9 +469,9 @@ def checks():
     hot = max((x["current"] for x in tp if x["chip"] in ("coretemp", "k10temp") or "Package" in x["label"]), default=None)
     if hot is not None:
         st, msg = temp_status(hot, t["temp_warn"])
-        res.append(dict(id="sys.temp", group="System", name="CPU-Temperatur", status=st, message=msg))
+        res.append(dict(id="sys.temp", group="System", name="CPU temperature", status=st, message=msg))
     up = updates()
-    res.append(dict(id="sys.updates", group="System", name="Systemupdates",
+    res.append(dict(id="sys.updates", group="System", name="System updates",
                     status="warn" if up["security"] else "ok",
                     message=f"{up['count']} available ({up['security']} security)" + (", reboot needed" if up["reboot_required"] else "")))
     r = run(["systemctl", "--failed", "--no-legend", "--plain"], sudo=False)

@@ -18,6 +18,7 @@
     <label id="totp-row" class="hidden">Two-factor code<input name="totp" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label>
     <div id="login-error" class="error"></div>
     <button class="btn primary" type="submit">Sign in</button>
+    <select class="lang-select" aria-label="Language" translate="no" hidden></select>
     <p class="muted small" id="setup-hint"></p>
   </form>
 </div>
@@ -26,7 +27,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="brand"><span class="logo sm">▤</span><div><b>Server Manager</b><div class="muted small" id="brand-host"></div></div></div>
     <nav id="nav"></nav>
-    <div class="side-foot"><span id="whoami" class="muted small"></span><span id="ver" class="muted small mono"></span><button class="btn small ghost" id="logout">Sign out</button></div>
+    <div class="side-foot"><span id="whoami" class="muted small"></span><span id="ver" class="muted small mono"></span><select class="lang-select small" aria-label="Language" translate="no" hidden></select><button class="btn small ghost" id="logout">Sign out</button></div>
   </aside>
   <div class="main">
     <div id="http-bar" class="notice crit hidden" style="margin:0;border-radius:0"></div>
@@ -42,6 +43,8 @@
 </div>
 <div id="modal-root"></div>
 <div id="toasts"></div>
+<script src="/static/i18n.js"></script>
+<script src="/locales.js"></script>
 <script src="/static/core.js"></script>
 <script src="/static/p_dashboard.js"></script>
 <script src="/static/p_web.js"></script>
