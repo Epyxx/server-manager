@@ -19,7 +19,7 @@ from flask import Blueprint, jsonify, request
 from .. import auth, store
 from ..auth import admin_only
 from ..config import BASE_DIR, CFG
-from ..util import run, safe_join
+from ..util import cached, run, safe_join
 from . import jobs
 
 bp = Blueprint("updates", __name__, url_prefix="/api/updates")
@@ -678,7 +678,21 @@ def docker_info(container):
     out = dict(status=it["status"], note=it.get("note"), guard=it.get("guard"))
     if it.get("local_id") and container.get("image_id") and it["local_id"] != container["image_id"]:
         out["stale_container"] = True
+        if guarded(container["image"]):
+            out["guard"] = _stale_guard(container["image_id"], it["local_id"])
     return out
+
+
+@cached(300)
+def _stale_guard(old_id, new_id):
+    def node(i):
+        r = run(["docker", "image", "inspect", "--format", "{{json .Config.Env}}", i], timeout=15)
+        try:
+            return _env_value(json.loads(r.out) or [], "NODE_VERSION") if r.ok else None
+        except ValueError:
+            return None
+    loc, new = node(old_id), node(new_id)
+    return dict(kind="node", local=loc, remote=new, major_jump=bool(loc and new and loc.split(".")[0] != new.split(".")[0]))
 
 
 @bp.get("/minecraft")
@@ -781,8 +795,12 @@ def checks():
     dk = store.kv_get("upd:docker")
     if dk:
         ups = [i for i in dk["images"].values() if i["status"] == "update"]
-        res.append(dict(id="upd.docker", group="Updates", name="Docker-Images", status="info" if ups else "ok",
-                        message=f"{len(ups)} image(s) with a new version: " + ", ".join(i["ref"] for i in ups[:4]) if ups else "no newer version in the registry"))
+        cimg = dk.get("cimg") or {}
+        stale = sorted(n for i in dk["images"].values() for n in i["containers"] if i.get("local_id") and cimg.get(n) and cimg[n] != i["local_id"])
+        msg = f"{len(ups)} image(s) with a new version: " + ", ".join(i["ref"] for i in ups[:4]) if ups else "no newer version in the registry"
+        if stale:
+            msg += f" · {len(stale)} container(s) still run an older image: " + ", ".join(stale[:4])
+        res.append(dict(id="upd.docker", group="Updates", name="Docker-Images", status="info" if ups or stale else "ok", message=msg))
     mc_state()
     docker_state()
     return res

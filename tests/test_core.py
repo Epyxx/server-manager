@@ -1097,6 +1097,40 @@ class DockerNotifyTest(unittest.TestCase):
             p.start()
 
 
+class ServiceRestartGraceTest(unittest.TestCase):
+    def test_short_restart_is_not_critical(self):
+        from app.modules import services
+        row = lambda active, sub="": dict(unit="u1", label="U", group="x", load="loaded", active=active, sub=sub, enabled="enabled",
+                                          autostart="always", wanted=None, restarts=0, oneshot=False, result="")
+        clock = [1000.0]
+        services._up_seen.clear()
+        services._down_since.clear()
+        with unittest.mock.patch.object(services.time, "time", lambda: clock[0]):
+            def status(active, sub=""):
+                with unittest.mock.patch.object(services, "status_all", lambda *a: [row(active, sub)]):
+                    return services.checks()[0]
+            self.assertEqual(status("active", "running")["status"], "ok")
+            clock[0] += 5
+            c = status("deactivating", "stop-sigterm")
+            self.assertEqual(c["status"], "warn")
+            self.assertIn("restarting", c["message"])
+            clock[0] += 60
+            self.assertEqual(status("inactive", "dead")["status"], "warn")
+            clock[0] += 40
+            self.assertEqual(status("inactive", "dead")["status"], "crit")
+            self.assertEqual(status("failed", "failed")["status"], "crit")
+            self.assertEqual(status("active", "running")["status"], "ok")
+
+    def test_never_seen_running_stays_critical(self):
+        from app.modules import services
+        services._up_seen.clear()
+        services._down_since.clear()
+        row = dict(unit="u2", label="U", group="x", load="loaded", active="inactive", sub="dead", enabled="enabled",
+                   autostart="always", wanted=None, restarts=0, oneshot=False, result="")
+        with unittest.mock.patch.object(services, "status_all", lambda *a: [row]):
+            self.assertEqual(services.checks()[0]["status"], "crit")
+
+
 class ServiceAutostartTest(unittest.TestCase):
     def setUp(self):
         import tempfile
@@ -1649,6 +1683,32 @@ class DockerOverviewTest(unittest.TestCase):
                                        cimg={"x": "sha256:1"}))
         self.assertEqual(updates.docker_info(dict(name="x", image="redis", image_id="sha256:1"))["status"], "update")
         self.assertEqual(updates.docker_info(dict(name="x", image="redis", image_id="sha256:2"))["status"], "pending")
+
+    def test_docker_info_stale_container_can_be_updated(self):
+        from app import store
+        from app.config import CFG
+        from app.modules import docker, updates
+        store.kv_set("upd:docker", dict(checked=1, images={"redis": dict(status="ok", local_id="sha256:2", containers=["x"])},
+                                       cimg={"x": "sha256:1"}))
+        c = dict(name="x", image="redis", image_id="sha256:1", compose=None, compose_dir=None)
+        info = updates.docker_info(c)
+        self.assertEqual(info["status"], "ok")
+        self.assertTrue(info["stale_container"])
+        self.assertEqual(docker.update_mode(c, info)[0], "recreate")
+        dk = store.kv_get("upd:docker")
+        self.assertEqual([n for i in dk["images"].values() for n in i["containers"] if dk["cimg"][n] != i["local_id"]], ["x"])
+        old = CFG["updates"].get("docker_guarded")
+        CFG["updates"]["docker_guarded"] = ["redis"]
+        calls = []
+        o_run = updates.run
+        updates.run = lambda cmd, **kw: (calls.append(cmd[-1]), type("R", (), dict(ok=True, out=json.dumps(["NODE_VERSION=22.1.0" if cmd[-1] == "sha256:1" else "NODE_VERSION=24.0.0"])))())[1]
+        updates._stale_guard.clear()
+        try:
+            g = updates.docker_info(c)["guard"]
+        finally:
+            updates.run = o_run
+            CFG["updates"]["docker_guarded"] = old
+        self.assertEqual((g["local"], g["remote"], g["major_jump"]), ("22.1.0", "24.0.0", True))
 
 
 class DockerRemapBindTest(unittest.TestCase):

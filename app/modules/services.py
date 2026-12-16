@@ -1,6 +1,7 @@
 import os
 import re
 import shutil
+import time
 from datetime import datetime
 
 from flask import Blueprint, jsonify, request
@@ -206,13 +207,23 @@ def api_action(unit, action):
     return jsonify(ok=r.ok, output=r.text, status=st), (200 if r.ok else 500)
 
 
+RESTART_GRACE = 90          # seconds a unit that was running may be down (restart, package upgrade) before it counts as critical
+_up_seen, _down_since = {}, {}
+
+
 def checks():
     res = []
+    now = time.time()
     for s in status_all():
         label = s["label"]
         if s["load"] == "not-found":
             res.append(dict(id=f"svc.{s['unit']}", group="Services", name=label, status="unknown", message="Unit not found"))
             continue
+        if s["active"] == "active":
+            _up_seen[s["unit"]] = now
+            _down_since.pop(s["unit"], None)
+        elif s["active"] != "failed" and s["unit"] in _up_seen:
+            _down_since.setdefault(s["unit"], now)
         if s["active"] == "active" or (s["oneshot"] and s["active"] in ("active", "inactive") and s["result"] == "success"):
             msg = "running" if s["active"] == "active" else "executed"
             st = "warn" if s["restarts"] > 3 else "ok"
@@ -223,5 +234,8 @@ def checks():
         else:
             st = "crit" if s["enabled"] == "enabled" or (s["autostart"] == "remember" and s["wanted"]) else "info"
             msg = f"{s['active']}/{s['sub']}"
+            down = _down_since.get(s["unit"])
+            if st == "crit" and down is not None and now - down < RESTART_GRACE:
+                st, msg = "warn", f"restarting ({msg})"
         res.append(dict(id=f"svc.{s['unit']}", group="Services", name=label, status=st, message=msg))
     return res

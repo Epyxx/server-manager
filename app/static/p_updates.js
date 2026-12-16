@@ -83,7 +83,7 @@ function dkUpdateBadge(c) {
   else if (u.status === 'local') parts.push(badge('info', 'built locally'));
   else if (u.status === 'pinned') parts.push(badge('info', 'pinned (digest)'));
   else parts.push(`<span class="muted small" title="${esc(u.note || '')}">check failed</span>`);
-  if (u.status === 'update' && u.guard) parts.push(`<span class="muted small">Node ${esc(u.guard.local || '?')} → ${esc(u.guard.remote || '?')}</span>${u.guard.major_jump ? ' ' + badge('crit', 'Major version') : ''}`);
+  if ((u.status === 'update' || u.stale_container) && u.guard) parts.push(`<span class="muted small">Node ${esc(u.guard.local || '?')} → ${esc(u.guard.remote || '?')}</span>${u.guard.major_jump ? ' ' + badge('crit', 'Major version') : ''}`);
   if (u.stale_container) parts.push(badge('warn', 'Container uses an older image'));
   return parts.join('<br>');
 }
