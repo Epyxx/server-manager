@@ -15,7 +15,7 @@ async function api(url, opts = {}) {
   let j = null;
   try { j = await r.json(); } catch (e) {  }
   if (r.status === 401 && !url.includes('/auth/')) { showLogin(); throw new Error('Session expired'); }
-  if (!r.ok) throw new Error((j && (j.error || j.message || j.output)) || `HTTP ${r.status}`);
+  if (!r.ok) throw Object.assign(new Error((j && (j.error || j.message || j.output)) || `HTTP ${r.status}`), { data: j });
   return j;
 }
 const post = (u, b = {}) => api(u, { method: 'POST', body: b });
@@ -163,7 +163,7 @@ async function boot() {
     try {
       const j = await post('/api/auth/login', { username: f.username.value, password: f.password.value, totp: f.totp.value });
       S.csrf = j.csrf; S.user = j; startApp();
-    } catch (err) { $('#login-error').textContent = err.message; if (/Zwei-Faktor/.test(err.message)) { $('#totp-row').classList.remove('hidden'); f.totp.focus(); } }
+    } catch (err) { $('#login-error').textContent = err.message; if (err.data && err.data.totp_required) { $('#totp-row').classList.remove('hidden'); f.totp.focus(); } }
   });
   $('#logout').onclick = async () => { await post('/api/auth/logout'); location.reload(); };
   $('#menu-btn').onclick = () => $('#sidebar').classList.toggle('open');

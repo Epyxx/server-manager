@@ -2432,6 +2432,13 @@ class FeatureDefaultsTest(unittest.TestCase):
 class I18nTest(unittest.TestCase):
     ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app", "static")
 
+    def test_login_shows_code_field_by_flag_not_by_message_text(self):
+        core = open(os.path.join(self.ROOT, "core.js"), encoding="utf-8").read()
+        self.assertIn("err.data.totp_required", core)
+        self.assertNotIn("Zwei-Faktor", core)
+        self.assertIn("{ data: j }", core)
+        self.assertIn("totp_required=True", open(os.path.join(os.path.dirname(self.ROOT), "auth.py"), encoding="utf-8").read())
+
     def _node(self, code):
         import shutil
         import subprocess
